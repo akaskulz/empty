@@ -51,6 +51,7 @@ jobs:
           git clone -q --depth 1 -b v6.8.3 https://github.com/qt/qthttpserver "$src"
           sed -i '' 's/6\.8\.3/6.7.3/' "$src/.cmake.conf"
           git -C "$src" apply "$GITHUB_WORKSPACE/scripts/qthttpserver-qt67.patch"
+          sed -i '' 's/^qt_internal_add_module(HttpServer$/& GENERATE_CPP_EXPORTS/' "$src/src/httpserver/CMakeLists.txt"
           cmake -S "$src" -B "$src/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DCMAKE_INSTALL_PREFIX="$QT_ROOT_DIR" \
             -DCMAKE_OSX_ARCHITECTURES="$BUILD_ARCH" \
