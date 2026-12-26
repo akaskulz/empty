@@ -1,0 +1,468 @@
+/// @file tst_UiState.cpp
+/// @brief uistate.yml round-trip of the search/transfer keys, and the one-time
+///        import from the platform QSettings store older builds wrote (issue #25).
+
+#include "app/UiState.h"
+#include "utils/BackgroundFileWriter.h"
+#include "utils/DateTimeFormat.h"
+
+#include <QCoreApplication>
+#include <QFile>
+#include <QHeaderView>
+#include <QMainWindow>
+#include <QScreen>
+#include <QStandardItemModel>
+#include <QTreeView>
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace eMule;
+
+class tst_UiState : public QObject {
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+
+    void roundTrip_searchAndTransferKeys();
+    void closedRoomTabs_roundTrip();
+    void fallbacks_whenNeverSaved();
+    void language_roundTripAndFallback();
+    void dateFormat_roundTripAndModes();
+    void mainAlwaysOnTop_roundTrip();
+    void remoteCore_roundTripAndClear();
+    void legacyStore_importedThenRemoved();
+    void legacyStore_yamlValueWins();
+    void headerState_newColumnsStayMovable();
+    void mainWindowPosition_roundTrip();
+    void mainWindowPosition_neverShownKeepsSaved();
+    void mainWindowPosition_staysReachable();
+    void dialogSizes_roundTripAndClear();
+    void dialogSizes_legacyOptionsKeysImported();
+    void lowIdHintDisabled_reachesDiskWithoutExplicitSave();
+    void lowIdHintDisabled_survivesStaleSecondWindow();
+
+private:
+    QTemporaryDir m_legacyDir;   ///< stands in for ~/.config
+};
+
+void tst_UiState::initTestCase()
+{
+    QVERIFY(m_legacyDir.isValid());
+    QCoreApplication::setOrganizationName(QStringLiteral("eMule"));
+    QCoreApplication::setApplicationName(QStringLiteral("GUI"));
+    // Same code path on every OS, and never the real plist / registry / ~/.config
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, m_legacyDir.path());
+}
+
+void tst_UiState::roundTrip_searchAndTransferKeys()
+{
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        s.setSearchLastMethod(1);
+        s.setHiddenSearchMethods({0, 5});
+        s.setSearchHistory({QStringLiteral("ubuntu"), QStringLiteral("a, b: \"c\"")});
+        s.setTransferViews(2, 3);
+        s.save();
+    }
+    UiState r;
+    r.load(cfg.path());
+    QCOMPARE(r.searchLastMethod(9), 1);
+    QCOMPARE(r.hiddenSearchMethods(), (QList<int>{0, 5}));
+    QCOMPARE(r.searchHistory(), (QStringList{QStringLiteral("ubuntu"), QStringLiteral("a, b: \"c\"")}));
+    QCOMPARE(r.transferTopView(9), 2);
+    QCOMPARE(r.transferBottomView(9), 3);
+}
+
+// a closed ed3k room tab stays closed after a restart, until it is opened again
+void tst_UiState::closedRoomTabs_roundTrip()
+{
+    const QString a(32, u'1');   // all digits: must not come back as a number
+    const QString b = QStringLiteral("00e5abcdef");
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        s.setRoomTabClosed(a, true);
+        s.setRoomTabClosed(b, true);
+        s.save();
+    }
+    {
+        UiState s;
+        s.load(cfg.path());
+        QVERIFY(s.roomTabClosed(a));
+        QVERIFY(s.roomTabClosed(b));
+        s.setRoomTabClosed(a, false);
+        s.save();
+    }
+    UiState r;
+    r.load(cfg.path());
+    QVERIFY(!r.roomTabClosed(a));
+    QVERIFY(r.roomTabClosed(b));
+}
+
+void tst_UiState::fallbacks_whenNeverSaved()
+{
+    QTemporaryDir cfg;
+    UiState s;
+    s.load(cfg.path());
+    QCOMPARE(s.searchLastMethod(3), 3);
+    QVERIFY(s.hiddenSearchMethods().isEmpty());
+    QCOMPARE(s.transferTopView(0), 0);
+    QCOMPARE(s.transferBottomView(1), 1);
+    QVERIFY(s.searchHistory().isEmpty());
+}
+
+// #75: the GUI's own copy, "" (system default) kept apart from never chosen
+void tst_UiState::language_roundTripAndFallback()
+{
+    const QString prefsLang = QStringLiteral("zh_CN");
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        QCOMPARE(s.language(prefsLang), prefsLang);   // unset: preferences.yml's
+        s.setLanguage(QStringLiteral("en_US"));
+        s.save();
+    }
+    {
+        UiState r;
+        r.load(cfg.path());
+        QCOMPARE(r.language(prefsLang), QStringLiteral("en_US"));
+        r.setLanguage(QString());
+        r.save();
+    }
+    UiState r;
+    r.load(cfg.path());
+    QCOMPARE(r.language(prefsLang), QString());
+}
+
+// #250: Display › Date format, GUI-only like the language
+void tst_UiState::dateFormat_roundTripAndModes()
+{
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        QCOMPARE(s.dateFormat(), 0);   // OS locale by default
+        s.setDateFormat(2);
+        s.save();
+    }
+    UiState r;
+    r.load(cfg.path());
+    QCOMPARE(r.dateFormat(), 2);
+    QCOMPARE(dateFormatModeFromInt(7), DateFormatMode::System);
+
+    const QDateTime dt(QDate(2026, 1, 11), QTime(9, 5, 7));
+    setDateFormat(DateFormatMode::Iso, QString());
+    QCOMPARE(toDisplayString(dt), QStringLiteral("2026-01-11 09:05:07"));
+    QCOMPARE(toDisplayString(dt.date()), QStringLiteral("2026-01-11"));
+    setDateFormat(DateFormatMode::Language, QStringLiteral("de_DE"));
+    QCOMPARE(toDisplayString(dt), QLocale(QStringLiteral("de_DE")).toString(dt, QLocale::ShortFormat));
+    QCOMPARE(dateFormatSample(DateFormatMode::Language, QStringLiteral("en_GB"), dt),
+             QLocale(QStringLiteral("en_GB")).toString(dt, QLocale::ShortFormat));
+    setDateFormat(DateFormatMode::System, QString());
+    QCOMPARE(toDisplayString(dt), QLocale().toString(dt, QLocale::ShortFormat));
+}
+
+// Tray menu "Always on Top": off unless chosen, kept across starts
+// A remote core picked in the GUI is there at the next start, until a local one is picked
+void tst_UiState::remoteCore_roundTripAndClear()
+{
+    QTemporaryDir cfg;
+    const RemoteCore core{QStringLiteral("192.0.2.7"), 4799, QStringLiteral("00123456")};
+    {
+        UiState s;
+        s.load(cfg.path());
+        QVERIFY(s.remoteCore().host.isEmpty());
+        s.setRemoteCore(core);   // no save(): on disk at once
+    }
+    BackgroundFileWriter::instance().flush();
+#ifndef Q_OS_WIN
+    const auto others = QFile::ReadGroup | QFile::ReadOther;
+    QVERIFY(!(QFile::permissions(cfg.filePath(QStringLiteral("uistate.yml"))) & others));   // token
+#endif
+    UiState r;
+    r.load(cfg.path());
+    QVERIFY(r.remoteCore() == core);
+    r.setRemoteCore({});
+    UiState again;
+    again.load(cfg.path());
+    QVERIFY(again.remoteCore().host.isEmpty());
+}
+
+void tst_UiState::mainAlwaysOnTop_roundTrip()
+{
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        QVERIFY(!s.mainAlwaysOnTop());
+        s.setMainAlwaysOnTop(true);
+        s.save();
+    }
+    UiState r;
+    r.load(cfg.path());
+    QVERIFY(r.mainAlwaysOnTop());
+}
+
+// #339: the window reopens where it was closed
+void tst_UiState::mainWindowPosition_roundTrip()
+{
+    QTemporaryDir cfg;
+    const QRect avail = QGuiApplication::primaryScreen()->availableGeometry();
+    const QRect wanted(avail.topLeft() + QPoint(60, 90), QSize(420, 310));
+    QRect closedAt;
+    {
+        UiState s;
+        s.load(cfg.path());
+        QMainWindow w;
+        s.bindMainWindow(&w);
+        w.setGeometry(wanted);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        closedAt = w.geometry();
+        s.captureMainWindow(&w);
+        s.save();
+    }
+    UiState r;
+    r.load(cfg.path());
+    QMainWindow w;
+    r.bindMainWindow(&w);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QCOMPARE(w.geometry(), closedAt);
+}
+
+// Started in the tray and quit there: no position of its own to save
+void tst_UiState::mainWindowPosition_neverShownKeepsSaved()
+{
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        QMainWindow w;
+        s.bindMainWindow(&w);
+        s.captureMainWindow(&w);
+        s.save();
+    }
+    BackgroundFileWriter::instance().flush();
+    QFile f(cfg.filePath(QStringLiteral("uistate.yml")));
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    QVERIFY(!f.readAll().contains("windowX"));
+}
+
+void tst_UiState::mainWindowPosition_staysReachable()
+{
+    const QRect left(-1920, 0, 1920, 1080);
+    const QRect main(0, 0, 1440, 900);
+    const auto at = [](const QRect& saved, const QList<QRect>& screens) {
+        return UiState::reachableWindowRect(saved, screens, 30);
+    };
+    const QRect second(-1500, 100, 900, 600);
+    QCOMPARE(at(second, {main, left}), std::optional(second));
+    QCOMPARE(at(second, {main}), std::nullopt);              // screen unplugged
+    const QRect halfOut(1200, 100, 900, 600);
+    QCOMPARE(at(halfOut, {main}), std::optional(halfOut));   // put there on purpose
+    // Title bar out of reach: moved in
+    QCOMPARE(at({100, -200, 900, 600}, {main}), std::optional(QRect(100, 30, 900, 600)));
+    QCOMPARE(at({1420, 100, 900, 600}, {main}), std::optional(QRect(540, 100, 900, 600)));
+    // Larger than the screen: top left stays visible
+    QCOMPARE(at({-50, -100, 2000, 1500}, {main}), std::optional(QRect(0, 30, 2000, 1500)));
+}
+
+// #107: every resizable dialog reopens at the size it was left at
+void tst_UiState::dialogSizes_roundTripAndClear()
+{
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        QVERIFY(!s.dialogSize(QStringLiteral("FileDetailDialog")).isValid());
+        s.setDialogSize(QStringLiteral("FileDetailDialog"), QSize(640, 480));
+        s.setDialogSize(QStringLiteral("SearchDetailDialog"), QSize(500, 300));
+        s.save();
+    }
+    {
+        UiState r;
+        r.load(cfg.path());
+        QCOMPARE(r.dialogSize(QStringLiteral("FileDetailDialog")), QSize(640, 480));
+        QCOMPARE(r.dialogSize(QStringLiteral("SearchDetailDialog")), QSize(500, 300));
+        r.setDialogSize(QStringLiteral("SearchDetailDialog"), {});   // back to the default
+        r.save();
+    }
+    UiState r;
+    r.load(cfg.path());
+    QCOMPARE(r.dialogSize(QStringLiteral("FileDetailDialog")), QSize(640, 480));
+    QVERIFY(!r.dialogSize(QStringLiteral("SearchDetailDialog")).isValid());
+}
+
+// Older builds wrote optionsWidth/optionsHeight
+void tst_UiState::dialogSizes_legacyOptionsKeysImported()
+{
+    QTemporaryDir cfg;
+    {
+        QFile f(cfg.filePath(QStringLiteral("uistate.yml")));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("optionsWidth: 900\noptionsHeight: 650\n");
+    }
+    UiState s;
+    s.load(cfg.path());
+    QCOMPARE(s.dialogSize(QStringLiteral("OptionsDialog")), QSize(900, 650));
+}
+
+void tst_UiState::legacyStore_importedThenRemoved()
+{
+    QString legacyFile;
+    {
+        QSettings old;
+        old.setValue(QStringLiteral("search/lastMethodType"), 2);
+        old.setValue(QStringLiteral("search/history"), QStringList{QStringLiteral("matrix")});
+        old.setValue(QStringLiteral("transfer/topView"), 1);
+        old.setValue(QStringLiteral("transfer/bottomView"), 2);
+        old.sync();
+        legacyFile = old.fileName();
+    }
+    QVERIFY(QFile::exists(legacyFile));
+
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        QCOMPARE(s.searchLastMethod(9), 2);
+        QCOMPARE(s.searchHistory(), QStringList{QStringLiteral("matrix")});
+        QCOMPARE(s.transferTopView(9), 1);
+        QCOMPARE(s.transferBottomView(9), 2);
+    }
+    QVERIFY(QSettings().allKeys().isEmpty());
+#ifdef Q_OS_LINUX
+    QVERIFY(!QFile::exists(legacyFile));
+#endif
+
+    // Written to uistate.yml at once, so a second start still has it
+    UiState again;
+    again.load(cfg.path());
+    QCOMPARE(again.searchHistory(), QStringList{QStringLiteral("matrix")});
+}
+
+void tst_UiState::legacyStore_yamlValueWins()
+{
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        s.setSearchHistory({QStringLiteral("new")});
+        s.save();
+    }
+    {
+        QSettings old;
+        old.setValue(QStringLiteral("search/history"), QStringList{QStringLiteral("old")});
+        old.sync();
+    }
+    UiState s;
+    s.load(cfg.path());
+    QCOMPARE(s.searchHistory(), QStringList{QStringLiteral("new")});
+    QVERIFY(QSettings().allKeys().isEmpty());
+}
+
+/// A layout saved before columns were added (issue #61): the new columns must sit
+/// inside the header's length, or they can't be grabbed for a drag.
+void tst_UiState::headerState_newColumnsStayMovable()
+{
+    const auto lengthOk = [](const QHeaderView* header) {
+        int total = 0;
+        for (int i = 0; i < header->count(); ++i)
+            total += header->sectionSize(i);
+        return header->length() == total;
+    };
+
+    QStandardItemModel oldModel(1, 5);
+    QTreeView oldView;
+    oldView.setModel(&oldModel);
+    oldView.header()->moveSection(4, 1);
+    const QByteArray saved = oldView.header()->saveState();
+
+    QStandardItemModel newModel(1, 8);
+    // bindColumns() hides the default-hidden columns before the restore; that
+    // is what leaves Qt's length short
+    const auto hideNew = [](QHeaderView* header) {
+        for (const int column : {5, 6, 7})
+            header->setSectionHidden(column, true);
+    };
+
+    // Plain Qt: the bug this works around (drop the check once Qt fixes it)
+    QTreeView plain;
+    plain.setModel(&newModel);
+    hideNew(plain.header());
+    QVERIFY(plain.header()->restoreState(saved));
+    const QByteArray broken = plain.header()->saveState();
+    if (lengthOk(plain.header()))
+        qInfo("Qt appends restored sections correctly now");
+    else
+        QVERIFY(!QTreeView().header()->restoreState(broken));
+
+    QTreeView view;
+    view.setModel(&newModel);
+    auto* header = view.header();
+    hideNew(header);
+    QVERIFY(UiState::restoreHeaderState(header, saved));
+    QCOMPARE(header->logicalIndex(1), 4);
+    QVERIFY(lengthOk(header));
+    const int last = header->sectionPosition(7) + header->sectionSize(7) / 2;
+    QCOMPARE(header->logicalIndexAt(last), 7);
+
+    // Its own state, and the one an earlier build saved, restore again
+    QTreeView again;
+    again.setModel(&newModel);
+    QVERIFY(again.header()->restoreState(header->saveState()));
+    QTreeView repaired;
+    repaired.setModel(&newModel);
+    hideNew(repaired.header());
+    QVERIFY(UiState::restoreHeaderState(repaired.header(), broken));
+    QVERIFY(lengthOk(repaired.header()));
+    QCOMPARE(repaired.header()->logicalIndex(1), 4);
+}
+
+// #146: "Don't show this again" is on disk at once, even if the GUI is killed next
+void tst_UiState::lowIdHintDisabled_reachesDiskWithoutExplicitSave()
+{
+    QTemporaryDir cfg;
+    {
+        UiState s;
+        s.load(cfg.path());
+        QVERIFY(!s.lowIdHintDisabled());
+        s.setLowIdHintDisabled(true);
+        // no save(), no event loop: as if the GUI were killed right after the click
+    }
+    UiState r;
+    r.load(cfg.path());
+    QVERIFY(r.lowIdHintDisabled());
+}
+
+// #146: a second GUI window loaded before the tick must not write false back
+void tst_UiState::lowIdHintDisabled_survivesStaleSecondWindow()
+{
+    QTemporaryDir cfg;
+    UiState stale;
+    stale.load(cfg.path());
+    {
+        UiState ticked;
+        ticked.load(cfg.path());
+        ticked.setLowIdHintDisabled(true);
+    }
+    BackgroundFileWriter::instance().flush();   // another process wrote it
+    stale.save();   // its exit save
+    BackgroundFileWriter::instance().flush();
+    QVERIFY(stale.lowIdHintDisabled());
+
+    UiState r;
+    r.load(cfg.path());
+    QVERIFY(r.lowIdHintDisabled());
+}
+
+QTEST_MAIN(tst_UiState)
+#include "tst_UiState.moc"

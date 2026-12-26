@@ -1,0 +1,623 @@
+name: Windows CI
+
+# Tag pushes are handled by release.yml, which calls this workflow -- do not add a
+# push/tags trigger here or a tag would build twice.
+on:
+  workflow_call:
+    inputs:
+      geoip:
+        description: Ship the GeoLite2-Country database from release.yml's geoip-db artifact
+        type: boolean
+        default: false
+      resolver:
+        description: Ship the hoster resolver from release.yml's resolver-zip artifact
+        type: boolean
+        default: false
+      ref:
+        description: Commit to build; release.yml passes the tag, since its run is on main
+        type: string
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Debug symbols per OS (repo variable KEEP_DEBUG_SYMBOLS_{OS} = 'false' turns it off):
+  # build with debug info and keep it as a private artifact (debug-symbols-*), so a
+  # stall/crash stack from a released build can be symbolised. Default on.
+  # Windows stays Release: /Z7 + /DEBUG (CompilerSettings.cmake) already give full PDBs,
+  # and RelWithDebInfo's /Zi would make ccache miss every compile.
+  KEEP_DEBUG_SYMBOLS: ${{ vars.KEEP_DEBUG_SYMBOLS_WINDOWS || 'true' }}
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Release-only triplet: identical to x64-windows (dynamic CRT, dynamic library
+  # linkage, same DLL names) except that it skips the debug variant of every
+  # dependency.  That variant alone cost 3:21 of an 8:56 dependency step and this
+  # job never links it.  Also read by scripts\build-win.ps1's Resolve-VcpkgTriplet,
+  # so bundling looks under vcpkg_installed\x64-windows-release\ instead.
+  VCPKG_TARGET_TRIPLET: x64-windows-release
+  VCPKG_DISABLE_METRICS: '1'
+  # ed3k: packmule is the private ModderMule/packmule; without the secret
+  # (forks, 3rd party) it is skipped and EMULE_ED3K turns itself off
+  HAS_PACKMULE_TOKEN: ${{ secrets.PACKMULE_TOKEN != '' }}
+  # Code signing via SignPath Foundation. Release builds only
+  # (release.yml passes the tag as ref); without the secret (forks) unsigned as before
+  SIGN_RELEASE: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' && inputs.ref != '' }}
+  SIGNPATH_PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG || 'emule-qt' }}
+  SIGNPATH_POLICY: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90   # cold build is ~30 min; the default is 6 h
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}   # empty = the run's own commit
+          submodules: true   # external/enodemeta: .proto + test vectors
+
+      # libs/packmule stays gitignored; the commit is pinned in scripts/packmule.ref
+      - name: Read packmule ref
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        shell: pwsh
+        run: echo "PACKMULE_REF=$((Get-Content scripts\packmule.ref -Raw).Trim())" >> $env:GITHUB_ENV
+
+      - name: Checkout packmule
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: ModderMule/packmule
+          ref: ${{ env.PACKMULE_REF }}
+          token: ${{ secrets.PACKMULE_TOKEN }}
+          path: libs/packmule
+          persist-credentials: false
+
+      # packmule rust-version 1.98; MSVC target, the runner's default
+      - name: Install Rust
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+
+      - name: Cache cargo
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/packmule-ffi/cargo
+          key: cargo-windows-x64-${{ hashFiles('scripts/packmule.ref', 'libs/packmule/Cargo.lock') }}
+          restore-keys: cargo-windows-x64-
+
+      # - name: Install Qt 6
+      #   uses: jurplel/install-qt-action@v4
+      #   with:
+      #     version: "6.12.1"
+      #     arch: win64_msvc2022_64
+      #     modules: qthttpserver qtwebsockets qtmultimedia qtgrpc
+
+      - name: Install Qt 6
+        shell: pwsh
+        run: |
+          pip install aqtinstall
+          $qtDir = "D:\Qt"
+
+          Write-Host "=== Available modules for 6.12.1 win64_msvc2022_64 ==="
+          aqt list-qt windows desktop --modules 6.12.1 win64_msvc2022_64
+
+          Write-Host "=== Installing Qt base + modules ==="
+          # scripts/aqt-win.py: aqt 3.3.0 misses Qt's per-arch Windows repo folders
+          # py7zr's parallel workers race on the shared sbom/ dir ("Bad7zFile:
+          # Specified path is bad") -> extract with 7z.exe, retry from scratch
+          $aqtArgs = @("install-qt", "windows", "desktop", "6.12.1", "win64_msvc2022_64",
+                       "-m", "qthttpserver", "qtwebsockets", "qtmultimedia", "qtgrpc",
+                       "-O", $qtDir, "--base", "https://ftp.fau.de/qtproject/")
+          if (Get-Command 7z -ErrorAction SilentlyContinue) { $aqtArgs += @("--external", "7z") }
+          for ($try = 1; $try -le 3; $try++) {
+            # parallel 7z.exe runs race on creating the shared output dir
+            # ("Cannot create output directory") -> create it up front
+            New-Item -ItemType Directory -Force "$qtDir\6.12.1\msvc2022_64" | Out-Null
+            python scripts/aqt-win.py @aqtArgs
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($try -eq 3) { Write-Host "ERROR: aqt install-qt failed 3 times" -ForegroundColor Red; exit 1 }
+            Write-Host "aqt failed (exit $LASTEXITCODE), retry $try/2"
+            Remove-Item -Recurse -Force $qtDir -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 10
+          }
+
+          $root = "$qtDir\6.12.1\msvc2022_64"
+          echo "QT_ROOT_DIR=$root" >> $env:GITHUB_ENV
+          echo "CMAKE_PREFIX_PATH=$root" >> $env:GITHUB_ENV
+          echo "$root\bin" >> $env:GITHUB_PATH
+
+          # qtgrpc ships QtProtobuf + qtprotobufgen (enodemeta messages)
+          if (-not (Test-Path "$root\lib\cmake\Qt6ProtobufTools")) {
+            Write-Host "ERROR: Qt6ProtobufTools NOT found" -ForegroundColor Red
+            exit 1
+          }
+
+          Write-Host "=== Verifying Qt6WebSockets ==="
+          if (Test-Path "$root\lib\cmake\Qt6WebSockets") {
+            Write-Host "OK: Qt6WebSockets found"
+          } else {
+            Write-Host "WARN: Qt6WebSockets NOT found, listing cmake dir:"
+            Get-ChildItem "$root\lib\cmake" -Directory | Select-Object Name
+          }
+
+      # vcpkg's own binary cache lives on the runner's system drive and dies with
+      # the VM, so without this every run rebuilt OpenSSL from source (8.6 min).
+      # Restore/save are split rather than using actions/cache: the single-step
+      # form does not save when a later step fails (save-always is deprecated in
+      # v4.2), and losing a 5-8 minute dependency build to an unrelated compile
+      # error is exactly the case worth protecting.
+      - name: Restore vcpkg binary cache
+        id: vcpkg-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~\AppData\Local\vcpkg\archives
+          # Unique per run on purpose.  GitHub caches are immutable: a key that
+          # already exists is never overwritten, so a fixed key would freeze
+          # whatever the first run happened to populate -- including a partial
+          # population from a run that died half way through.
+          key: vcpkg-${{ env.VCPKG_TARGET_TRIPLET }}-${{ hashFiles('src/vcpkg.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          # vcpkg's store is content-addressed by package ABI hash, so restoring a
+          # stale entry is harmless -- it simply misses and rebuilds.  Restore as
+          # broadly as possible.  The runner's vcpkg commit and the image version
+          # are deliberately NOT in the key: src\vcpkg.json pins builtin-baseline,
+          # so a vcpkg HEAD bump does not change any package's ABI hash, and
+          # keying on it would force a full rebuild for nothing.  A genuine MSVC
+          # bump changes the ABI hash and vcpkg rebuilds on its own.
+          restore-keys: |
+            vcpkg-${{ env.VCPKG_TARGET_TRIPLET }}-${{ hashFiles('src/vcpkg.json') }}-
+            vcpkg-${{ env.VCPKG_TARGET_TRIPLET }}-
+
+      - name: Install dependencies (vcpkg)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "vcpkg registry HEAD: $(git -C $env:VCPKG_INSTALLATION_ROOT rev-parse --short HEAD)"
+
+          # src\vcpkg.json pins builtin-baseline; the runner's clone must contain
+          # that commit or version resolution fails with a confusing message.
+          $baseline = (Get-Content src\vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          git -C $env:VCPKG_INSTALLATION_ROOT cat-file -e "$baseline^{commit}" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Baseline $baseline not in the runner's vcpkg clone -- fetching."
+            git -C $env:VCPKG_INSTALLATION_ROOT fetch --depth=1 origin $baseline
+            if ($LASTEXITCODE -ne 0) { throw "Could not fetch vcpkg baseline $baseline" }
+          }
+
+          # Manifest mode, so libarchive/yaml-cpp/miniupnpc come from vcpkg rather
+          # than being cloned and rebuilt by FetchContent at configure time.  The
+          # manifest lives in src\, not the CMake source root, hence
+          # --x-manifest-root.  --x-install-root must match the VCPKG_INSTALLED_DIR
+          # passed to cmake below and the path Resolve-VcpkgBinDir searches.
+          #
+          # Kept as its own step rather than letting the toolchain auto-install
+          # during project(): that would fold the whole dependency build into the
+          # Configure step's wall clock and surface port failures as CMake errors.
+          vcpkg install `
+            --x-manifest-root=src `
+            --x-install-root="$PWD\build\vcpkg_installed" `
+            --triplet $env:VCPKG_TARGET_TRIPLET `
+            --clean-after-build
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install failed ($LASTEXITCODE)" }
+
+          Get-ChildItem "$PWD\build\vcpkg_installed\$env:VCPKG_TARGET_TRIPLET\bin" -Filter *.dll |
+            ForEach-Object { Write-Host "  installed: $($_.Name)" }
+
+      - name: Save vcpkg binary cache
+        if: always() && steps.vcpkg-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~\AppData\Local\vcpkg\archives
+          key: vcpkg-${{ env.VCPKG_TARGET_TRIPLET }}-${{ hashFiles('src/vcpkg.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # protoc for qt_add_protobuf (enodemeta).  The official binary rather than
+      # Chocolatey's: its feed answers 503 at times and the step stayed green.
+      - name: Install protoc
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = '36.2'
+          $sha = 'F0C128DC0D8492ECEECE83BB459A4C0E316764B929FFBF1AA416357FD644EDD3'
+          $name = "protoc-$ver-win64.zip"
+          $zip = "$env:RUNNER_TEMP\$name"
+          $dir = "$env:RUNNER_TEMP\protoc"
+          curl -fsSL --retry 8 --retry-delay 15 --retry-all-errors -o $zip "https://github.com/protocolbuffers/protobuf/releases/download/v$ver/$name"
+          if ($LASTEXITCODE -ne 0) { throw "protoc download failed ($LASTEXITCODE)" }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $sha) { throw "protoc $ver checksum mismatch" }
+          7z x -y "-o$dir" $zip | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "7z failed ($LASTEXITCODE)" }
+          echo "$dir\bin" >> $env:GITHUB_PATH
+          & "$dir\bin\protoc.exe" --version
+          if ($LASTEXITCODE -ne 0) { throw "protoc does not run ($LASTEXITCODE)" }
+
+      # let Ninja use the MSVC compiler (also puts dumpbin on PATH for the
+      # bundle verification step below)
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Set up ccache
+        uses: hendrikmuhs/ccache-action@v1
+        with:
+          key: windows
+          # default 500M was 99.8% full; repo cache quota 10G shared by all jobs
+          max-size: 2G
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            -DEMULE_RELEASE_DEBUG_INFO=${{ env.KEEP_DEBUG_SYMBOLS == 'true' && 'ON' || 'OFF' }} `
+            -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            -DVCPKG_MANIFEST_MODE=ON `
+            -DVCPKG_MANIFEST_DIR="$PWD\src" `
+            -DVCPKG_MANIFEST_INSTALL=OFF `
+            -DVCPKG_TARGET_TRIPLET="$env:VCPKG_TARGET_TRIPLET" `
+            -DVCPKG_INSTALLED_DIR="$PWD\build\vcpkg_installed" `
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache `
+            -DCMAKE_CXX_COMPILER_LAUNCHER=ccache `
+            -DEMULE_BITTORRENT=ON `
+            -DEMULE_BUILD_TESTS=OFF `
+            -DEMULE_SEED_FROM_SOURCE_TREE=OFF
+
+      # a failed fetch or a missing cargo would ship without ed3k, silently
+      - name: Check ed3k is configured
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        shell: pwsh
+        run: |
+          if (-not (Select-String -Path build\CMakeCache.txt -Pattern '^EMULE_ED3K_ACTIVE:INTERNAL=ON' -Quiet)) {
+            echo "::error::packmule was fetched but EMULE_ED3K is off"; exit 1
+          }
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --config Release --parallel
+
+#      - name: Run tests
+#        continue-on-error: true
+#        env:
+#          QT_QPA_PLATFORM: offscreen
+#        run: ctest --test-dir build --build-config Release --output-on-failure --parallel
+
+      - name: Get version
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path CMakeLists.txt -Pattern '^\s+VERSION\s+(\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
+          echo "APP_VERSION=$v" >> $env:GITHUB_ENV
+
+      # Release builds only: release.yml downloads the database once and hands it
+      # to all three platforms; the bundlers copy data/config wholesale.
+      - name: Fetch GeoLite2-Country database
+        if: ${{ inputs.geoip }}
+        uses: actions/download-artifact@v8
+        with:
+          name: geoip-db
+          path: data/config
+
+      # Release builds only: scripts/publish-release.sh builds it from JD's sources,
+      # release.yml checks it against the tag; bundle-win.ps1's default path
+      - name: Fetch hoster resolver
+        if: ${{ inputs.resolver }}
+        uses: actions/download-artifact@v8
+        with:
+          name: resolver-zip
+          path: build/hoster-resolver
+
+      # -RequireVcpkg: without it a triplet the bundler cannot resolve only
+      # produced a note, and the job stayed green while shipping a zip with no
+      # zlib (z.dll) and no OpenSSL.
+      - name: Bundle
+        shell: pwsh
+        run: scripts\bundle-win.ps1 -QtDir "$env:QT_ROOT_DIR" -Config Release -NoBuild -RequireVcpkg
+
+      - name: Check hoster resolver is bundled
+        if: ${{ inputs.resolver }}
+        shell: pwsh
+        run: |
+          if (-not (Test-Path stage\eMule\resolver.zip)) { echo "::error::resolver.zip missing from the bundle"; exit 1 }
+
+      # Validates the artifact rather than the process: the upload guard below
+      # only checks that a zip exists, not that it is loadable.
+      - name: Verify bundle is self-contained
+        shell: pwsh
+        # v0.6.1 sat here for 6 h: with no console window Qt showed --version in a
+        # message box.  main.cpp sets this itself now; kept for tags built before.
+        timeout-minutes: 10
+        env:
+          QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Get-ChildItem build\eMuleQt-v*-win64.zip | Select-Object -First 1
+          if (-not $zip) { throw 'No zip produced.' }
+
+          $out = Join-Path $env:RUNNER_TEMP 'verify'
+          Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
+          Expand-Archive $zip.FullName $out
+          $app = Join-Path $out 'eMule'
+
+          $present = @{}
+          Get-ChildItem $app -Recurse -Filter *.dll |
+            ForEach-Object { $present[$_.Name.ToLower()] = $true }
+
+          # 0. No OS DLLs: an app-dir copy shadows the target's System32 one
+          # (runner's icuuc.dll forwards to icu.dll, absent on older Win10).
+          $osDlls = @('icu.dll', 'icuuc.dll', 'icuin.dll', 'd3dcompiler_47.dll') |
+            Where-Object { $present.ContainsKey($_) }
+          if ($osDlls) { throw "Bundle ships OS DLL(s) that must come from System32: $($osDlls -join ', ')" }
+
+          # 1. Every DLL vcpkg installed must have reached the zip.  This is the
+          # check that catches the failure this whole guard exists for -- a
+          # triplet or layout change that makes bundle-win.ps1 copy nothing.
+          #
+          # Derived from the install tree rather than a hardcoded name list:
+          # dependency DLL names drift (zlib 1.3.2 renamed zlib1.dll to z.dll),
+          # and a stale hardcoded name fails a perfectly good bundle while a
+          # genuinely missing DLL goes unnoticed.
+          $vcpkgBin = Join-Path $PWD "build\vcpkg_installed\$env:VCPKG_TARGET_TRIPLET\bin"
+          if (-not (Test-Path $vcpkgBin)) { throw "vcpkg install tree not found at $vcpkgBin" }
+          $vcpkgDlls = @(Get-ChildItem $vcpkgBin -Filter *.dll | ForEach-Object { $_.Name })
+          if ($vcpkgDlls.Count -eq 0) {
+            throw "No DLLs under $vcpkgBin -- the dependency install did not produce a shared build."
+          }
+          $absent = @($vcpkgDlls | Where-Object { -not $present.ContainsKey($_.ToLower()) })
+          if ($absent) { throw "Bundle is missing vcpkg DLL(s): $($absent -join ', ')" }
+          Write-Host "OK: all $($vcpkgDlls.Count) vcpkg DLL(s) present in the bundle."
+
+          # 2. Import closure.  Fail only on imports that were *supposed* to be
+          # bundled -- anything vcpkg built, or a Qt module.  Missing OS DLLs are
+          # reported but not fatal on purpose: this runner is Windows Server and
+          # users are on desktop Windows, so System32 here says nothing about
+          # System32 there (Media Foundation, uiautomationcore and d3d12 all
+          # differ between the two).  Failing on those would red-flag a good
+          # bundle over a runner-image detail.
+          $mustBundle = @{}
+          $vcpkgDlls | ForEach-Object { $mustBundle[$_.ToLower()] = $true }
+
+          $broken = @()
+          $external = @{}
+          $images = Get-ChildItem $app -Recurse -File |
+            Where-Object { $_.Extension -in '.exe', '.dll' }
+          foreach ($img in $images) {
+            $deps = @()
+            $inSection = $false
+            foreach ($line in (& dumpbin /nologo /dependents $img.FullName)) {
+              if ($line -match 'Image has the following dependencies:') { $inSection = $true; continue }
+              if (-not $inSection) { continue }
+              # Stop before the delay-load section: a delay-load import is
+              # optional at load time and windeployqt drops some deliberately
+              # (--no-opengl-sw, --no-system-d3d-compiler).
+              if ($line -match 'delay load dependencies:' -or $line -match '^\s*Summary') { break }
+              if ($line -match '^\s{4}(\S+\.dll)\s*$') { $deps += $Matches[1].ToLower() }
+            }
+            foreach ($d in $deps) {
+              if ($present.ContainsKey($d)) { continue }
+              if ($d -like 'api-ms-win-*' -or $d -like 'ext-ms-*') { continue }
+              if ($mustBundle.ContainsKey($d) -or $d -like 'qt6*') {
+                $broken += "$($img.Name) -> $d"
+                continue
+              }
+              $external[$d] = $true
+            }
+          }
+          if ($broken) {
+            throw "Bundled images import DLLs missing from the bundle:`n  $($broken -join "`n  ")"
+          }
+
+          Write-Host "OK: $($present.Count) DLL(s) in bundle, $($images.Count) images checked."
+
+          # 3. The MCP bridge starts from the unpacked zip.
+          & (Join-Path $app 'emuleqt-mcp.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw "emuleqt-mcp.exe --version exited with $LASTEXITCODE" }
+          Write-Host "Resolved from the OS at runtime ($($external.Count)): $((($external.Keys | Sort-Object) -join ', '))"
+
+          # 4. QUIC NAT-T: ngtcp2_crypto_ossl.dll imports the OpenSSL 3.5 QUIC TLS
+          # API, so the bundled libssl must export it (as linux.yml checks)
+          $ssl = Join-Path $app 'libssl-3-x64.dll'
+          if (-not (Test-Path $ssl)) { throw 'libssl-3-x64.dll missing from the bundle' }
+          if (-not ((& dumpbin /nologo /exports $ssl) -match '\bSSL_set_quic_tls_cbs\b')) {
+            throw 'Bundled libssl-3-x64.dll has no QUIC TLS API (SSL_set_quic_tls_cbs): not OpenSSL 3.5+'
+          }
+          Write-Host 'OK: bundled libssl exports the QUIC TLS API.'
+
+      # --- Code signing (#179) -------------------------------------------------
+      # Unsigned exes score high with AV ML heuristics. Only our own exes: the Qt
+      # and vcpkg DLLs are third party, SignPath Foundation won't sign them.
+      # Artifact names must not match eMuleQt-v*: release.yml publishes those.
+      - name: Upload unsigned binaries
+        id: unsigned-bin
+        if: env.SIGN_RELEASE == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: unsigned-binaries-win64
+          path: |
+            stage/eMule/emuleqt.exe
+            stage/eMule/emulecored.exe
+            stage/eMule/emuleqt-mcp.exe
+            stage/eMule/emuleqt-updater.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign binaries
+        if: env.SIGN_RELEASE == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: binaries
+          github-artifact-id: ${{ steps.unsigned-bin.outputs.artifact-id }}
+          wait-for-completion: true
+          # Foundation requests may wait for manual approval
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: build/signed-bin
+
+      # Signed exes back into the stage, zip rebuilt from it (as bundle-win.ps1 does)
+      - name: Restage signed binaries
+        if: env.SIGN_RELEASE == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($exe in 'emuleqt.exe', 'emulecored.exe', 'emuleqt-mcp.exe', 'emuleqt-updater.exe') {
+            $signed = Join-Path 'build\signed-bin' $exe
+            if ((Get-AuthenticodeSignature $signed).Status -ne 'Valid') { throw "Not validly signed: $exe" }
+            Copy-Item $signed (Join-Path 'stage\eMule' $exe) -Force
+          }
+          $zip = "build\eMuleQt-v$env:APP_VERSION-win64.zip"
+          Remove-Item $zip -Force
+          7z a -tzip -mx=7 $zip stage\eMule
+          if ($LASTEXITCODE -ne 0) { throw '7z reported an error.' }
+
+      # Wraps the tree the Bundle step staged (stage\eMule) -- the same files the
+      # zip was just verified with.
+      - name: Build installer
+        shell: pwsh
+        run: scripts\installer-win.ps1 -InstallInno
+
+      - name: Upload unsigned installer
+        id: unsigned-setup
+        if: env.SIGN_RELEASE == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: unsigned-setup-win64
+          path: build/eMuleQt-v${{ env.APP_VERSION }}-win64-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign installer
+        if: env.SIGN_RELEASE == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: build/signed-setup
+
+      # Verify installer below then runs the signed setup
+      - name: Replace installer with signed one
+        if: env.SIGN_RELEASE == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $name = "eMuleQt-v$env:APP_VERSION-win64-setup.exe"
+          $signed = Join-Path 'build\signed-setup' $name
+          if ((Get-AuthenticodeSignature $signed).Status -ne 'Valid') { throw "Not validly signed: $name" }
+          Copy-Item $signed (Join-Path 'build' $name) -Force
+
+      # The setup script is Pascal that no other job compiles or runs: install,
+      # check what landed, upgrade over a stale import request, uninstall.  The
+      # runner is an administrator without UAC.  Importing from eMule is the app's
+      # own first start wizard now (tst_LegacyConfigImport).
+      - name: Verify installer
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = (Get-Item "build\eMuleQt-v$env:APP_VERSION-win64-setup.exe").FullName
+          $app = Join-Path $env:RUNNER_TEMP 'emuleqt-install'
+          $request = Join-Path $app 'config\mfc-import.yml'
+          $desktop = Join-Path $env:PUBLIC 'Desktop\eMule Qt.lnk'
+          $startMenu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\eMule Qt.lnk'
+
+          function Invoke-Setup([string]$Tasks, [string]$Log) {
+            $logPath = Join-Path $env:RUNNER_TEMP $Log
+            $p = Start-Process -FilePath $setup -Wait -PassThru -ArgumentList @(
+              '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$app`"",
+              "/TASKS=`"$Tasks`"", "/LOG=`"$logPath`"")
+            if ($p.ExitCode -ne 0) {
+              Get-Content $logPath -ErrorAction SilentlyContinue | Select-Object -Last 60
+              throw "setup exited with $($p.ExitCode)"
+            }
+          }
+
+          # 1. Fresh install.
+          Invoke-Setup 'desktopicon,startmenuicon' 'setup-1.log'
+
+          foreach ($f in 'emuleqt.exe', 'emulecored.exe', 'emuleqt-mcp.exe', 'LICENSE.txt',
+                         'config\eMule.tmpl', 'unins000.exe') {
+            if (-not (Test-Path (Join-Path $app $f))) { throw "Not installed: $f" }
+          }
+          # Without it the app would treat Program Files as its config dir.
+          $mode = Get-Content (Join-Path $app 'config\preferences.yml') -Raw
+          if ($mode -notmatch 'multiUserSharing:\s*0') { throw 'config\preferences.yml lacks multiUserSharing: 0' }
+          foreach ($lnk in $desktop, $startMenu) {
+            if (-not (Test-Path $lnk)) { throw "Shortcut missing: $lnk" }
+          }
+          if (Test-Path $request) { throw 'Setup wrote an import request' }
+          # Copy for the daemon to share from Incoming; outside config\, which gets seeded.
+          $setupCopy = Join-Path $app "setup\eMuleQt-v$env:APP_VERSION-win64-setup.exe"
+          if (-not (Test-Path $setupCopy)) { throw "Setup copy missing: $setupCopy" }
+          if ((Get-Item $setupCopy).Length -ne (Get-Item $setup).Length) { throw 'Setup copy differs in size' }
+          if (Get-ChildItem (Join-Path $app 'config') -Recurse -Filter '*.exe') { throw 'An exe landed in config\' }
+
+          & (Join-Path $app 'emuleqt-mcp.exe') --version
+          if ($LASTEXITCODE -ne 0) { throw "installed emuleqt-mcp.exe --version exited with $LASTEXITCODE" }
+
+          # 2. Upgrade in place over the request an older setup left: removed.
+          Set-Content $request "source: 'C:\old'"
+          Invoke-Setup '' 'setup-2.log'
+          if (Test-Path $request) { throw 'Stale import request survived an upgrade' }
+
+          # 3. Uninstall leaves nothing behind.
+          $p = Start-Process -FilePath (Join-Path $app 'unins000.exe') -Wait -PassThru `
+                 -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          if ($p.ExitCode -ne 0) { throw "uninstaller exited with $($p.ExitCode)" }
+          # The uninstaller finishes from a temp copy of itself.
+          for ($i = 0; $i -lt 30 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $app) {
+            throw "Left behind after uninstall:`n$((Get-ChildItem $app -Recurse -Name) -join "`n")"
+          }
+          foreach ($lnk in $desktop, $startMenu) {
+            if (Test-Path $lnk) { throw "Shortcut left behind: $lnk" }
+          }
+          Write-Host 'OK: install, upgrade and uninstall verified.'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: eMuleQt-v${{ env.APP_VERSION }}-win64
+          path: build/eMuleQt-v*-win64.zip
+          # Default is 'warn', which would leave the job green with no artifact
+          # if the bundle script produced nothing.
+          if-no-files-found: error
+
+      # Own artifact: names must be unique within a run.  Matches the eMuleQt-v*
+      # pattern release.yml downloads, so it is published with the zip.
+      - name: Upload installer
+        uses: actions/upload-artifact@v6
+        with:
+          name: eMuleQt-v${{ env.APP_VERSION }}-win64-setup
+          path: build/eMuleQt-v*-win64-setup.exe
+          if-no-files-found: error
+
+      # A minidump binds to a PDB by GUID+age and every rebuild mints a new GUID,
+      # so a crash dump can only ever be symbolised against the PDB from that exact
+      # build.  These were previously discarded with the runner, which made
+      # EMULE_RELEASE_DEBUG_INFO pointless for released builds.
+      #
+      # Deliberately NOT named eMuleQt-v*: release.yml downloads that pattern and
+      # publishes everything it finds, and the symbols do not belong in the public
+      # release assets.
+      - name: Upload debug symbols
+        if: env.KEEP_DEBUG_SYMBOLS == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: debug-symbols-win64-v${{ env.APP_VERSION }}
+          path: build/**/*.pdb
+          if-no-files-found: error
+          retention-days: 90

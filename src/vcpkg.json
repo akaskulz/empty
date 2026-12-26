@@ -1,0 +1,40 @@
+{
+  "name": "emuleqt",
+  "version-string": "0.8.27",
+  "builtin-baseline": "15b12b99a227d51e21c86dffd40385439eac87a0",
+  "dependencies": [
+    "libarchive",
+    "libmaxminddb",
+    {
+      "name": "libtorrent",
+      "default-features": false,
+      "version>=": "2.1.3"
+    },
+    "miniupnpc",
+    {
+      "name": "ngtcp2",
+      "features": [
+        "openssl"
+      ]
+    },
+    "openssl",
+    "par2-turbo",
+    "rapidyenc",
+    "yaml-cpp",
+    "zlib"
+  ],
+  "overrides": [
+    {
+      "name": "yaml-cpp",
+      "version": "0.8.0"
+    },
+    {
+      "name": "libarchive",
+      "version": "3.8.9"
+    },
+    {
+      "name": "miniupnpc",
+      "version": "2.3.0"
+    }
+  ]
+}

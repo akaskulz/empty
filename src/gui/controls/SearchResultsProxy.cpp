@@ -1,0 +1,294 @@
+#include "pch.h"
+/// @file SearchResultsProxy.cpp
+/// @brief Sort proxy of a search result list that can hide rows by network.
+
+#include "controls/SearchResultsProxy.h"
+#include "controls/FilterEdit.h"
+#include "controls/IndexerResultsModel.h"
+#include "controls/SearchResultsModel.h"
+
+namespace eMule {
+
+SearchResultsProxy::SearchResultsProxy(QObject* parent)
+    : SortValueProxy(parent)
+{
+}
+
+void SearchResultsProxy::setSourceModel(QAbstractItemModel* model)
+{
+    for (const auto& c : std::exchange(m_sourceConnections, {}))
+        disconnect(c);
+    SortValueProxy::setSourceModel(model);
+    if (model) {
+        // after the base's own handlers: the proxy rows are current then
+        const auto recheck = &SearchResultsProxy::updateRelatedFallback;
+        m_sourceConnections = {connect(model, &QAbstractItemModel::rowsInserted, this, recheck),
+                               connect(model, &QAbstractItemModel::rowsRemoved, this, recheck),
+                               connect(model, &QAbstractItemModel::modelReset, this, recheck)};
+        // #300: a torrent row shown in its eD2K row leaves the list; so does a
+        // PAR2 row shown under its release's main row
+        if (const auto* results = qobject_cast<const SearchResultsModel*>(model)) {
+            const auto refilter = [this] {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+                beginFilterChange();
+#endif
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+                endFilterChange(Direction::Rows);
+#else
+                invalidateRowsFilter();
+#endif
+                updateRelatedFallback();
+            };
+            m_sourceConnections.push_back(connect(results, &SearchResultsModel::twinsChanged, this, refilter));
+            m_sourceConnections.push_back(connect(results, &SearchResultsModel::parGroupsChanged, this, refilter));
+        }
+    }
+    updateRelatedFallback();
+}
+
+void SearchResultsProxy::setNetworkFilter(const NetworkFilter& filter)
+{
+    if (filter == m_filter)
+        return;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
+#endif
+    m_filter = filter;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    endFilterChange(Direction::Rows);
+#else
+    invalidateRowsFilter();
+#endif
+    updateRelatedFallback();
+}
+
+void SearchResultsProxy::setTextFilter(const QStringList& tokens, int column)
+{
+    if (tokens == m_tokens && column == m_tokenColumn)
+        return;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
+#endif
+    m_tokens = tokens;
+    m_tokenColumn = column;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    endFilterChange(Direction::Rows);
+#else
+    invalidateRowsFilter();
+#endif
+    updateRelatedFallback();
+}
+
+void SearchResultsProxy::setKeywords(const QStringList& keywords)
+{
+    if (keywords == m_keywords)
+        return;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
+#endif
+    m_keywords = keywords;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    endFilterChange(Direction::Rows);
+#else
+    invalidateRowsFilter();
+#endif
+    updateRelatedFallback();
+}
+
+QStringList SearchResultsProxy::keywordsOf(const QString& expression)
+{
+    // words; a quoted run is one
+    QStringList words;
+    QString cur;
+    bool quoted = false;
+    const auto flush = [&] {
+        if (!cur.isEmpty())
+            words.append(std::exchange(cur, {}));
+    };
+    for (const QChar ch : expression) {
+        if (ch == u'"') {
+            quoted = !quoted;
+            flush();
+        } else if (quoted) {
+            cur.append(ch);
+        } else if (ch.isSpace()) {
+            flush();
+        } else if (ch == u'(' || ch == u')') {
+            return {};
+        } else {
+            cur.append(ch);
+        }
+    }
+    flush();
+
+    QStringList keywords;
+    bool skipNext = false;
+    for (const QString& word : std::as_const(words)) {
+        if (word == u"OR")
+            return {};
+        if (word == u"AND")
+            continue;
+        if (word == u"NOT") {
+            skipNext = true;
+            continue;
+        }
+        if (std::exchange(skipNext, false) || (word.size() > 1 && word.startsWith(u'-')))
+            continue;
+        if (const QString folded = foldForMatch(word); !folded.isEmpty())
+            keywords.append(folded);
+    }
+    return keywords;
+}
+
+QString SearchResultsProxy::foldForMatch(const QString& text)
+{
+    QString out;
+    out.reserve(text.size());
+    bool gap = false;
+    for (const QChar ch : text) {
+        if (ch.isLetterOrNumber()) {
+            if (gap && !out.isEmpty())
+                out.append(u' ');
+            gap = false;
+            out.append(ch.toLower());
+        } else {
+            gap = true;
+        }
+    }
+    return out;
+}
+
+int SearchResultsProxy::hiddenCount() const
+{
+    if (!sourceModel())
+        return 0;
+    // torrent rows shown in their eD2K row, PAR2 rows under their main row: not hidden
+    const auto* results = qobject_cast<const SearchResultsModel*>(sourceModel());
+    return sourceModel()->rowCount() - rowCount()
+        - (results ? results->mergedTwinCount() + results->groupedParCount() : 0);
+}
+
+bool SearchResultsProxy::filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const
+{
+    // A name row goes wherever its file goes
+    if (sourceParent.isValid())
+        return true;
+    return accepts(sourceRow, m_filter.hideRelatedContent && !m_relatedFallback);
+}
+
+bool SearchResultsProxy::lessThan(const QModelIndex& left, const QModelIndex& right) const
+{
+    if (!qobject_cast<const SearchResultsModel*>(sourceModel()))
+        return SortValueProxy::lessThan(left, right);
+
+    // PAR2 rows under their main row: by name, the index file first
+    const bool leftName = left.data(SearchResultsModel::ChildRole).toBool();
+    const bool rightName = right.data(SearchResultsModel::ChildRole).toBool();
+    if (left.parent().isValid() && leftName != rightName)   // name rows before them, either direction
+        return leftName == (sortOrder() == Qt::AscendingOrder);
+    if (left.parent().isValid() && !leftName) {
+        const QString l = left.siblingAtColumn(SearchResultsModel::ColFileName).data(Qt::UserRole).toString();
+        const QString r = right.siblingAtColumn(SearchResultsModel::ColFileName).data(Qt::UserRole).toString();
+        const int cmp = QString::compare(l, r, Qt::CaseInsensitive);
+        return sortOrder() == Qt::AscendingOrder ? cmp < 0 : cmp > 0;
+    }
+    // Name rows: by name or AICH when that is the sort column, otherwise the most
+    // available first (MFC CompareChild, SearchListCtrl.cpp:604-618).
+    if (left.parent().isValid()) {
+        const int column = left.column();
+        if (column == SearchResultsModel::ColFileName || column == SearchResultsModel::ColAichHash)
+            return SortValueProxy::lessThan(left, right);
+        const auto sources = [](const QModelIndex& idx) {
+            return idx.siblingAtColumn(SearchResultsModel::ColAvailability)
+                .data(Qt::UserRole).toLongLong();
+        };
+        return sources(left) > sources(right);
+    }
+
+    // Spam stays at the bottom in either direction (SearchListCtrl.cpp:622-629)
+    const bool leftSpam = left.data(SearchResultsModel::SpamRole).toBool();
+    const bool rightSpam = right.data(SearchResultsModel::SpamRole).toBool();
+    if (leftSpam != rightSpam)
+        return (sortOrder() == Qt::AscendingOrder) ? rightSpam : leftSpam;
+
+    return SortValueProxy::lessThan(left, right);
+}
+
+bool SearchResultsProxy::accepts(int sourceRow, bool hideRelated) const
+{
+    if (!m_tokens.isEmpty()) {
+        const QString target = sourceModel()->index(sourceRow, m_tokenColumn).data().toString();
+        if (!FilterEdit::matches(m_tokens, target))
+            return false;
+    }
+
+    // an indexer list has rows of one network only; seeders -1 = not stated
+    if (const auto* indexer = qobject_cast<const IndexerResultsModel*>(sourceModel())) {
+        const IndexerResultRow* r = indexer->resultAt(sourceRow);
+        return !m_filter.completeOnly || !r || r->seeders != 0;
+    }
+    const auto* model = qobject_cast<const SearchResultsModel*>(sourceModel());
+    const SearchResultRow* row = model ? model->resultAt(sourceRow) : nullptr;
+    if (!row)
+        return true;
+    if (model->isMergedTwin(sourceRow) || model->isGroupedPar(sourceRow))
+        return false;
+
+    if (m_filter.completeOnly && row->knownIncomplete())
+        return false;
+
+    // a release's file without the keywords: listed only for its release's name.
+    // Release rows always stay, even when only one keyword matched (catalogue ORs);
+    // the user opens Details on one to browse its files and see the match.
+    if (hideRelated && !m_keywords.isEmpty() && row->isMetaFileRow()) {
+        const QString name = foldForMatch(row->fileName);
+        for (const QString& kw : m_keywords) {
+            if (!name.contains(kw))
+                return false;
+        }
+    }
+
+    if (row->isEd3k() && row->ed3kHidden)
+        return m_filter.ed3kHidden;
+    if (row->isUsenet())
+        return m_filter.usenet;
+    if (row->isTorrent())
+        return m_filter.torrent;
+    if (row->isWeb() || row->isContainer() || row->webOrigin)
+        return m_filter.web;
+    if (row->kadOrigin)
+        return m_filter.kad;
+    return true;
+}
+
+void SearchResultsProxy::updateRelatedFallback()
+{
+    bool fallback = false;
+    if (m_filter.hideRelatedContent && !m_keywords.isEmpty() && sourceModel()) {
+        // the list is empty with the related rows hidden, but not without
+        const int rows = sourceModel()->rowCount();
+        bool anyStrict = false;
+        bool anyLoose = false;
+        for (int r = 0; r < rows && !anyStrict; ++r) {
+            if (accepts(r, true))
+                anyStrict = true;
+            else if (!anyLoose && accepts(r, false))
+                anyLoose = true;
+        }
+        fallback = !anyStrict && anyLoose;
+    }
+    if (fallback == m_relatedFallback)
+        return;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    beginFilterChange();
+#endif
+    m_relatedFallback = fallback;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    endFilterChange(Direction::Rows);
+#else
+    invalidateRowsFilter();
+#endif
+    emit relatedFallbackChanged(fallback);
+}
+
+} // namespace eMule

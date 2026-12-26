@@ -1,0 +1,3021 @@
+ <-- ################################################################# -->
+<-- ##                  eMuleQt TEMPLATE (Modernized)               ## -->
+<-- ##             CSS sprites, modern HTML, Qt WebServer            ## -->
+<-- ################################################################# -->
+
+<--TMPL_VERSION-->
+14
+<--TMPL_VERSION_END-->
+
+
+<-- ################################################################# -->
+<-- ############################ LOGIN ############################## -->
+<-- ################################################################# -->
+
+<--TMPL_LOGIN-->
+<!DOCTYPE html>
+<html lang="[HtmlLang]">
+<head>
+<meta charset="[CharSet]">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="sprites.css?v=12">
+<link rel="stylesheet" href="sprite-rating.css">
+<title>[eMuleAppName] [version] - [WebControl]</title>
+<style>
+body {
+  margin: 0; padding: 0;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-size: 9pt;
+  background-color: #005784;
+  color: #fff;
+}
+.login-wrap {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh;
+}
+.login-box {
+  background: #003C6E;
+  border: 1px solid #002244;
+  border-radius: 4px;
+  padding: 30px 40px;
+  text-align: center;
+  min-width: min(320px, calc(100vw - 32px));
+  box-sizing: border-box;
+}
+.login-box .logo { margin-bottom: 16px; }
+.login-box h2 { margin: 0 0 4px; font-size: 14pt; }
+.login-box .version { font-size: 8pt; color: #99CCFF; margin-bottom: 20px; }
+.login-box input[type="password"] {
+  width: 200px; padding: 6px 8px;
+  border: 1px solid #002244; border-radius: 3px;
+  background: #1F76A5; color: #fff; font-size: 10pt;
+}
+.login-box input[type="password"]:focus { outline: 1px solid #FFC412; }
+.login-box input[type="submit"] {
+  margin-top: 12px; padding: 6px 24px;
+  border: 1px solid #002244; border-radius: 3px;
+  background: #0075B3; color: #fff; font-size: 9pt; cursor: pointer;
+}
+.login-box input[type="submit"]:hover { background: #1F76A5; }
+.failed { font-weight: bold; color: #FF0000; margin-top: 10px; }
+form { display: inline; }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+ <div class="login-box">
+  <div class="logo"><span class="icon icon-h_emule"></span></div>
+  <h2>[eMuleAppName]</h2>
+  <div class="version">[version] - [WebControl]</div>
+  [FailedLogin]
+  <form name="login" action="./" method="POST">
+   <input type="hidden" name="next" value="[LoginNext]">
+   <div><input type="password" name="p" placeholder="{{Password}}" autofocus></div>
+   <div><input type="submit" value="{{Login}}"></div>
+  </form>
+ </div>
+</div>
+</body>
+</html>
+<--TMPL_LOGIN_END-->
+
+
+<-- ################################################################# -->
+<-- ############################ HEADER ############################# -->
+<-- ################################################################# -->
+
+<--TMPL_HEADER-->
+<!DOCTYPE html>
+<html lang="[HtmlLang]">
+<head>
+<meta charset="[CharSet]">
+<meta http-equiv="pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#003C6E">
+<link rel="icon" href="favicon.ico">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="app-icon-180.png">
+<link rel="stylesheet" href="sprites.css?v=12">
+<link rel="stylesheet" href="sprite-rating.css">
+<title>[eMuleAppName] [version] - [WebControl]</title>
+<script>
+// Per-browser conveniences only; every read and write may fail (private window).
+function sget(k,ses){try{return (ses?sessionStorage:localStorage).getItem(k);}catch(e){return null;}}
+function sset(k,v,ses){try{(ses?sessionStorage:localStorage).setItem(k,v);}catch(e){}}
+// Theme before the first paint: auto follows the system, dark or the classic blue.
+var EMQ_THEME=sget('emqTheme')||'auto';
+function applyTheme(t){var d=t;if(t==='auto')d=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'classic';document.documentElement.setAttribute('data-theme',d);}
+function setTheme(t){EMQ_THEME=t;sset('emqTheme',t);applyTheme(t);}
+applyTheme(EMQ_THEME);
+if(window.matchMedia){var mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',function(){if(EMQ_THEME==='auto')applyTheme('auto');});}
+</script>
+[StyleSheet]
+<script>
+var ADMIN='[IsAdmin]'==='1';
+var activeMenu=null;
+function showMenu(e,m){
+ hideMenu();m.style.display='block';activeMenu=m;
+ // kept on screen: a menu opened near the right edge or on a phone moves left
+ var x=e.pageX,maxX=window.scrollX+document.documentElement.clientWidth-m.offsetWidth-4;
+ m.style.left=Math.max(window.scrollX+4,Math.min(x,maxX))+'px';m.style.top=e.pageY+'px';
+ e.preventDefault();
+}
+function hideMenu(){if(activeMenu){activeMenu.style.display='none';activeMenu=null;}}
+document.addEventListener('click',hideMenu);
+
+// Labels arrive as plain text in the page's language; every one is escaped on its way into markup.
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+// "%1".."%9" in a translated sentence.
+function emqFmt(s){var a=arguments;return String(s).replace(/%(\d)/g,function(m,i){return a[+i]==null?'':String(a[+i]);});}
+function ic(n){return '<span class="icon icon-'+n+'"></span> ';}
+// State changes are POSTed with the session cookie; nothing that acts is a link.
+function post(q){var f=document.createElement('form');f.method='POST';f.action='./';new URLSearchParams(q).forEach(function(v,k){var i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.appendChild(i);});document.body.appendChild(f);f.submit();return false;}
+function act(a){if(a.dataset.q&&!confirm(a.dataset.q))return false;return post(a.dataset.post);}
+function mi(q,icon,label,question){return '<a class="menuitems" href="#" data-post="'+esc(q)+'"'+(question?' data-q="'+esc(question)+'"':'')+' onclick="return act(this)">'+ic(icon)+esc(label)+'</a>';}
+var SEP='<div class="menusep"></div>';
+// Set by pages that offer Preview; the link plays in the browser or can be copied into a media player.
+var STREAM_TOKEN='';
+function previewItem(path){return STREAM_TOKEN?'<a class="menuitems" href="'+esc(path+'?token='+encodeURIComponent(STREAM_TOKEN))+'" target="_blank" onclick="hideMenu()">'+ic('filetype_video')+esc('{{js:Preview}}')+'</a>'+SEP:'';}
+// What an archive holds: asked again while the core still fetches its table of contents.
+var ARCHIVE_STATUS={complete:'{{js:Archive scanned.}}',incomplete:'{{js:File list may be incomplete.}}',encrypted:'{{js:Headers encrypted - unable to read archive.}}',insufficientData:'{{js:Insufficient data available.}}',noContents:'{{js:Table of contents not found.}}'};
+var archiveJob=0;
+function contentsItem(type,kind,id,file){return type==='archive'||type==='cdimage'?'<a class="menuitems" href="#" data-kind="'+esc(kind)+'" data-id="'+esc(id)+'" data-file="'+(file||0)+'" onclick="hideMenu();return showContents(this)">'+ic('filetype_archive')+esc('{{js:Contents}}')+'</a>':'';}
+function hashKind(hash){return hash.length===64?'ed3k':'ed2k';}
+function archiveSize(n){var u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<4){n/=1024;i++;}return (i?n.toFixed(2):n)+' '+u[+i];}
+function closeContents(){archiveJob++;var b=document.getElementById('archive-box');if(b)b.hidden=true;return false;}
+function showContents(a){
+ var job=++archiveJob,started=Date.now(),b=document.getElementById('archive-box');
+ if(!b){b=document.createElement('div');b.id='archive-box';b.className='un-chooser archive-box';document.body.appendChild(b);}
+ var url='archive/contents?kind='+encodeURIComponent(a.dataset.kind)+'&id='+encodeURIComponent(a.dataset.id)+'&file='+encodeURIComponent(a.dataset.file);
+ function draw(title,text,rows){
+  var h='<div class="section-header">'+esc(title)+'</div><div class="archive-status">'+esc(text)+'</div>';
+  if(rows.length){
+   h+='<div class="archive-list"><table class="data-table"><thead><tr><th class="left">'+esc('{{js:Name}}')+'</th><th>'+esc('{{js:Size}}')+'</th></tr></thead><tbody>';
+   rows.forEach(function(x){h+='<tr'+(x.here?'':' style="opacity:.55"')+'><td class="left">'+esc(x.name)+'</td><td class="right">'+(x.directory?'':esc(archiveSize(x.size)))+'</td></tr>';});
+   h+='</tbody></table></div>';
+  }
+  b.innerHTML=h+'<div style="text-align:right;padding-top:6px"><button type="button" onclick="closeContents()">'+esc('{{js:Close}}')+'</button></div>';b.hidden=false;
+ }
+ draw('{{js:Contents}}','{{js:Scanning archive...}}',[]);
+ (function poll(){
+  fetch(url,{cache:'no-store'}).then(function(r){return r.json().then(function(j){return {s:r.status,j:j};});}).then(function(r){
+   if(job!==archiveJob)return;
+   var j=r.j;
+   if(r.s!==200){draw('{{js:Contents}}','{{js:The file is not available yet.}}',[]);return;}
+   var text=j.skipped?'{{js:This file is not selected for download.}}':ARCHIVE_STATUS[j.status]||'';
+   if(j.waiting&&!j.items.length)text='{{js:Waiting for the table of contents...}}';
+   if(j.fileCount)text+=' '+emqFmt('{{js:Files: %1}}',j.fileCount);
+   draw(j.name,text,j.items);
+   if(j.waiting&&Date.now()-started<600000)setTimeout(function(){if(job===archiveJob)poll();},3000);
+  }).catch(function(){if(job===archiveJob)draw('{{js:Contents}}','{{js:The file is not available yet.}}',[]);});
+ })();
+ return false;
+}
+function setlang(code){var q=new URLSearchParams(location.search);q.set('setlang',code);location.search=q.toString();}
+
+// --- notices
+function toast(msg,err){
+ if(!msg)return;
+ var box=document.getElementById('toasts');if(!box)return;
+ var t=document.createElement('div');t.className='toast'+(err?' failed':'');t.textContent=msg;
+ t.onclick=function(){t.remove();};box.appendChild(t);
+ setTimeout(function(){t.classList.add('gone');setTimeout(function(){t.remove();},400);},err?9000:5000);
+}
+
+// --- live updates: the page's [data-live] parts are fetched again and swapped in place,
+// keeping scroll positions and ticked boxes. The page is never reloaded.
+var LIVE={busy:false,html:{},next:0};
+function curPage(){return new URLSearchParams(location.search).get('w')||'transfer';}
+// where an action sends the page back to: this page, and the open conversation
+function curRet(){var q=new URLSearchParams(location.search),r=curPage();if(q.get('peer'))r+='&peer='+q.get('peer');return r;}
+function liveRegions(){return document.querySelectorAll('[data-live]');}
+function liveUrl(){var q=new URLSearchParams(location.search);q.delete('setlang');if(window.UI&&UI.openRows)UI.openRows().forEach(function(id){q.append('open',id);});if(STREAM_TOKEN)q.set('st',STREAM_TOKEN);return '?'+q.toString();}
+function liveApply(html){
+ var doc=new DOMParser().parseFromString(html,'text/html');
+ // the login page instead: the session ran out
+ if(doc.querySelector('form[name=login]')){location.reload();return;}
+ liveRegions().forEach(function(old){
+  var part=old.getAttribute('data-live'),neu=doc.querySelector('[data-live="'+part+'"]');if(!neu)return;
+  // the same rows as last time: nothing to lay out again
+  if(LIVE.html[part]===neu.innerHTML)return;
+  LIVE.html[part]=neu.innerHTML;
+  var ticked={};old.querySelectorAll('input[type=checkbox]').forEach(function(c){if(c.name&&c.value)ticked[c.name+'\n'+c.value]=c.checked;});
+  var sc=old.scrollTop,atEnd=old.scrollHeight-old.scrollTop-old.clientHeight<8;
+  var kept=[].map.call(old.querySelectorAll('[data-keep]'),function(k){return {name:k.name,value:k.value,text:k.options&&k.selectedIndex>=0?k.options[k.selectedIndex].text:null};});
+  old.innerHTML=neu.innerHTML;
+  kept.forEach(function(k){
+   var x=old.querySelector('[data-keep][name="'+k.name+'"]');if(!x)return;
+   if(!x.options){x.value=k.value;return;}
+   // by its name: the indexes move when a category goes
+   var all=[].slice.call(x.options),o=all.find(function(p){return p.value===k.value&&p.text===k.text;})||all.find(function(p){return p.text===k.text;});
+   if(o)x.value=o.value;
+  });
+  catSync(old);
+  old.querySelectorAll('input[type=checkbox]').forEach(function(c){var k=c.name+'\n'+c.value;if(k in ticked)c.checked=ticked[k];});
+  old.scrollTop=old.hasAttribute('data-stick-end')&&atEnd?old.scrollHeight:sc;
+ });
+ doc.querySelectorAll('#ui-notice,[data-notice] p').forEach(function(n){toast(n.textContent,n.classList.contains('failed'));});
+ document.dispatchEvent(new Event('emq:live'));
+}
+// The category picker: "New category..." opens the name box beside it.
+function catPick(sel,focus){
+ var n=sel.closest('.catpick').querySelector('[name=newcat]');
+ n.hidden=sel.value!=='-1';n.required=!n.hidden;n.pattern='.*\\S.*';if(focus&&!n.hidden)n.focus();
+}
+function catSync(root){root.querySelectorAll('.catpick select').forEach(function(s){catPick(s);});}
+window.addEventListener('pageshow',function(){catSync(document);});   // the browser may restore the fields
+function liveRefresh(){
+ if(LIVE.busy||!liveRegions().length)return;
+ LIVE.busy=true;
+ var began=Date.now();
+ fetch(liveUrl(),{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.text();})
+  .then(liveApply).catch(function(){}).then(function(){LIVE.busy=false;LIVE.next=Date.now()+4*(Date.now()-began);});
+}
+function liveBlocked(){
+ if(document.hidden||activeMenu||DROP.on)return true;
+ // typing inside a part that would be swapped
+ var a=document.activeElement;
+ return !!(a&&a.closest&&a.closest('[data-live]')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox');
+}
+setInterval(function(){if(!liveBlocked()&&Date.now()>=LIVE.next)liveRefresh();},3000);
+
+// An action without leaving the page: the answer is this page again, swapped in.
+function ajaxPost(body){
+ if(!(body instanceof FormData)&&!(body instanceof URLSearchParams))body=new URLSearchParams(body);
+ if(!body.has('ret'))body.append('ret',curRet());
+ LIVE.busy=true;
+ return fetch('./',{method:'POST',credentials:'same-origin',body:body}).then(function(r){return r.text();})
+  .then(liveApply).catch(function(){toast('{{js:Could not reach the eMule core.}}',true);})
+  .then(function(){LIVE.busy=false;});
+}
+// <form class="ajax">: the pressed button's name/value travels along; data-reset empties it after.
+document.addEventListener('submit',function(e){
+ var f=e.target;if(!f.classList||!f.classList.contains('ajax'))return;
+ e.preventDefault();
+ var b=e.submitter,fd=new FormData(f);
+ if(b&&b.name)fd.set(b.name,b.value);
+ if(f.classList.contains('bulk')&&!f.querySelector('tbody input[type=checkbox]:checked')){toast('{{js:Tick one or more rows first.}}',true);return;}
+ var files=f.querySelector('input[type=file]');
+ ajaxPost(files?fd:new URLSearchParams(fd)).then(function(){if(f.hasAttribute('data-reset')){f.reset();catSync(f);}});
+});
+// A bulk menu (priority, category): its option value is "op" or "op:cat".
+function bulkSelect(sel){
+ var f=sel.form,v=sel.value;sel.selectedIndex=0;if(!v)return;
+ if(!f.querySelector('tbody input[type=checkbox]:checked')){toast('{{js:Tick one or more rows first.}}',true);return;}
+ var fd=new URLSearchParams(new FormData(f)),p=v.split(':');fd.set('op',p[0]);if(p.length>1)fd.set('cat',p[1]);
+ ajaxPost(fd);
+}
+document.addEventListener('change',function(e){
+ var c=e.target;if(!c.classList||!c.classList.contains('checkall'))return;
+ var f=c.closest('form');if(!f)return;
+ // _kept: in a collapsed package that is listed
+ f.querySelectorAll('tbody input[type=checkbox]').forEach(function(x){var r=x.closest('tr');if(!r.hidden||r._kept)x.checked=c.checked;});
+ document.dispatchEvent(new Event('emq:ticked'));
+});
+
+// --- list filter: a text box and a status menu above every table marked data-filter
+function filterInit(){
+ document.querySelectorAll('table[data-filter]').forEach(function(t){
+  var key=t.getAttribute('data-filter'),bar=document.querySelector('.filterbar[data-for="'+key+'"]');
+  if(!bar){
+   var host=t.closest('[data-live]')||t;
+   bar=document.createElement('div');bar.className='filterbar';bar.setAttribute('data-for',key);
+   bar.innerHTML='<input type="search" class="flt-text" placeholder="'+esc('{{js:Filter}}')+'" aria-label="'+esc('{{js:Filter}}')+'">'
+    +' <select class="flt-status" aria-label="'+esc('{{js:Status}}')+'"><option value="">'+esc('{{js:All}}')+'</option></select>'
+    +' <span class="flt-count"></span>';
+   host.parentNode.insertBefore(bar,host);
+   bar.querySelector('.flt-text').value=sget('flt:'+key,true)||'';
+   bar.dataset.status=sget('flts:'+key,true)||'';
+   bar.querySelector('.flt-text').addEventListener('input',function(){sset('flt:'+key,this.value,true);filterApply(key);});
+   bar.querySelector('.flt-status').addEventListener('change',function(){bar.dataset.status=this.value;sset('flts:'+key,this.value,true);filterApply(key);});
+  }
+  filterApply(key);
+ });
+}
+function filterApply(key){
+ var t=document.querySelector('table[data-filter="'+key+'"]'),bar=document.querySelector('.filterbar[data-for="'+key+'"]');
+ if(!t||!bar||!t.tBodies.length)return;
+ var txt=bar.querySelector('.flt-text').value.trim().toLowerCase(),st=bar.dataset.status||'',sel=bar.querySelector('.flt-status');
+ // a package row (data-group without a status) shows while one of its rows (data-in) does
+ var rows=[],heads={};
+ [].forEach.call(t.tBodies[0].rows,function(r){
+  if(r.classList.contains('flt-skip'))return;
+  if(r.classList.contains('tree-head'))heads[r.dataset.group]={row:r,hit:!!txt&&r.dataset.name.toLowerCase().indexOf(txt)>=0,n:0};else rows.push(r);
+ });
+ // the status menu lists what the rows have
+ var names={},order=[];
+ rows.forEach(function(r){var s=r.getAttribute('data-status');if(s&&!(s in names)){names[s]=r.getAttribute('data-status-text')||s;order.push(s);}});
+ var want=order.join('|');
+ if(sel.dataset.have!==want){
+  sel.innerHTML='<option value="">'+esc('{{js:All}}')+'</option>'+order.map(function(s){return '<option value="'+esc(s)+'">'+esc(names[s])+'</option>';}).join('');
+  sel.dataset.have=want;
+ }
+ sel.hidden=!order.length;
+ if(st&&!(st in names))st='';
+ sel.value=st;
+ var shown=0;
+ rows.forEach(function(r){
+  var h=heads[r.dataset.in],ok=(!txt||(h&&h.hit)||r.textContent.toLowerCase().indexOf(txt)>=0)&&(!st||r.getAttribute('data-status')===st);
+  r.hidden=!ok;if(ok){shown++;if(h)h.n++;}
+ });
+ Object.keys(heads).forEach(function(g){heads[g].row.hidden=!heads[g].n;});
+ if(window.UI&&UI.rows)UI.rows(t,key,bar);
+ bar.querySelector('.flt-count').textContent=(txt||st)?emqFmt('{{js:%1 of %2 shown}}',shown,rows.length):'';
+}
+document.addEventListener('emq:live',filterInit);
+
+// --- drag and drop, and paste: files and links go to the network that takes them
+var DROP={on:false,depth:0};
+function dropHas(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&[].some.call(t,function(x){return x==='Files'||x==='text/uri-list'||x==='text/plain';});}
+function dropShow(on){DROP.on=on;var o=document.getElementById('dropzone');if(o)o.hidden=!on;}
+function isLink(s){return /^ed2k:\/\/|^ed3k:|^magnet:\?|^https?:\/\//i.test(s);}
+function linksIn(text){return String(text||'').split(/[\s]+/).map(function(s){return s.trim();}).filter(isLink);}
+function addThings(files,links){
+ if(!ADMIN){toast('{{js:Guests cannot add downloads}}',true);return;}
+ if(!files.length&&!links.length){toast('{{js:Nothing to add: drop .torrent, .nzb, .emulecollection or link container files, or ed2k, ed3k, magnet or web links.}}',true);return;}
+ var fd=new FormData();fd.append('w','add');
+ files.forEach(function(f){fd.append('files',f,f.name);});
+ if(links.length)fd.append('links',links.join('\n'));
+ toast(emqFmt('{{js:Adding %1 item(s)…}}',files.length+links.length));
+ ajaxPost(fd);
+}
+document.addEventListener('dragenter',function(e){if(!dropHas(e))return;DROP.depth++;dropShow(true);e.preventDefault();});
+document.addEventListener('dragover',function(e){if(DROP.on)e.preventDefault();});
+document.addEventListener('dragleave',function(){if(DROP.on&&--DROP.depth<=0){DROP.depth=0;dropShow(false);}});
+document.addEventListener('drop',function(e){
+ if(!DROP.on)return;
+ e.preventDefault();DROP.depth=0;dropShow(false);
+ var dt=e.dataTransfer;
+ addThings([].slice.call(dt.files||[]),dt.files&&dt.files.length?[]:linksIn(dt.getData('text/uri-list')||dt.getData('text/plain')));
+});
+document.addEventListener('paste',function(e){
+ if(/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')||e.target.isContentEditable)return;
+ var links=linksIn((e.clipboardData||window.clipboardData).getData('text'));
+ if(links.length&&confirm(emqFmt('{{js:Add %1 pasted link(s)?}}',links.length)+'\n\n'+links.join('\n')))addThings([],links);
+});
+
+// --- header: speeds, unread messages and finished downloads, polled
+var NOTIFY_ON=sget('emqNotify')==='1';
+function canNotify(){return 'Notification' in window&&window.isSecureContext;}
+function notify(title,body){
+ toast(title+': '+body);
+ if(NOTIFY_ON&&canNotify()&&Notification.permission==='granted'){try{new Notification(title,{body:body,icon:'app-icon-192.png'});}catch(e){}}
+}
+function notifyToggle(){
+ hideMenu();
+ if(NOTIFY_ON){NOTIFY_ON=false;sset('emqNotify','0');toast('{{js:Notifications off.}}');return;}
+ if(!canNotify()){toast('{{js:Browser notifications need HTTPS, or the page opened as localhost. Pop-ups on this page still show.}}',true);NOTIFY_ON=true;sset('emqNotify','1');return;}
+ Notification.requestPermission().then(function(p){
+  NOTIFY_ON=p==='granted';sset('emqNotify',NOTIFY_ON?'1':'0');
+  toast(NOTIFY_ON?'{{js:Notifications on: finished and failed downloads and new messages.}}':'{{js:The browser refused notifications.}}',!NOTIFY_ON);
+ });
+}
+var SEEN=null;
+function statusDiff(j){
+ // the first poll of a tab only learns what is already there
+ var now={};(j.done||[]).forEach(function(x){now['d'+x[0]]=x[1];});(j.failed||[]).forEach(function(x){now['f'+x[0]]=x[1];});
+ if(!SEEN){try{SEEN=JSON.parse(sget('emqSeen',true)||'null');}catch(e){SEEN=null;}}
+ if(SEEN){
+  Object.keys(now).forEach(function(k){if(!(k in SEEN))notify(k[0]==='d'?'{{js:Download completed}}':'{{js:Download failed}}',now[k]);});
+ }
+ SEEN={};Object.keys(now).forEach(function(k){SEEN[k]=1;});
+ sset('emqSeen',JSON.stringify(SEEN),true);
+ // unread messages: counted from the last visit of the Messages page
+ var inCount=+j.chatIn||0,seen=sget('emqChatSeen');
+ if(seen===null||curPage()==='messages'||+seen>inCount){sset('emqChatSeen',String(inCount));seen=inCount;}
+ var prev=+(sget('emqChatLast',true)||inCount);
+ if(inCount>prev&&curPage()!=='messages')notify('{{js:New message}}',emqFmt('{{js:%1 unread}}',inCount-(+seen)));
+ sset('emqChatLast',String(inCount),true);
+ var b=document.getElementById('chat-badge');if(b){var n=inCount-(+seen);b.textContent=n>0?String(n):'';b.hidden=n<=0;}
+}
+function statusPoll(){
+ if(document.hidden)return;
+ fetch('ui/status',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+  if(!j)return;
+  var d=document.getElementById('hdr-down'),u=document.getElementById('hdr-up'),s=document.getElementById('hdr-server');
+  if(d&&j.down!=null)d.textContent=j.down;if(u&&j.up!=null)u.textContent=j.up;if(s&&j.server!=null)s.textContent=j.server;
+  var m=document.getElementById('speedmenu');
+  if(m&&j.limitDown!=null){m.dataset.down=j.limitDown;m.dataset.up=j.limitUp;m.dataset.alt=j.altSpeed?'1':'0';}
+  statusDiff(j);
+ }).catch(function(){});
+}
+setInterval(statusPoll,5000);
+
+// --- speed menu: presets of the line's capacity, own values, turtle mode
+function speedPreset(kind,v){hideMenu();var q={w:'speed'};q[kind]=v;ajaxPost(q);}
+function speedMenu(e){
+ e.stopPropagation();
+ var m=document.getElementById('speedmenu'),d=+m.dataset.down,u=+m.dataset.up,cd=+m.dataset.capdown,cu=+m.dataset.capup;
+ function col(kind,label,cur,cap){
+  var h='<div class="sm-col"><div class="sm-head">'+esc(label)+'</div>';
+  h+='<a class="menuitems'+(cur===0?' sm-cur':'')+'" href="#" onclick="speedPreset(\''+kind+'\',0);return false;">'+esc('{{js:Unlimited}}')+'</a>';
+  if(cap>0)[10,25,50,75,100].forEach(function(p){var v=Math.max(1,Math.round(cap*p/100));
+   h+='<a class="menuitems'+(cur===v?' sm-cur':'')+'" href="#" onclick="speedPreset(\''+kind+'\','+v+');return false;">'+p+'% &middot; '+v+' '+esc('{{js:KB/s}}')+'</a>';});
+  h+='<div class="sm-own"><input type="number" min="0" max="1000000" class="sm-'+kind+'" value="'+cur+'"> '+esc('{{js:KB/s}}')+'</div></div>';
+  return h;
+ }
+ var h='<div class="sm-cols">'+col('maxdown','{{js:Download}}',d,cd)+col('maxup','{{js:Upload}}',u,cu)+'</div>'
+  +'<div class="sm-foot"><label><input type="checkbox" id="sm-alt"'+(m.dataset.alt==='1'?' checked':'')+'> '+esc('{{js:Alternative speed (turtle)}}')+'</label>'
+  +' <button type="button" id="sm-apply">'+esc('{{js:Apply}}')+'</button></div>';
+ m.innerHTML=h;
+ m.onclick=function(ev){ev.stopPropagation();};
+ document.getElementById('sm-apply').onclick=function(){
+  hideMenu();ajaxPost({w:'speed',maxdown:m.querySelector('.sm-maxdown').value,maxup:m.querySelector('.sm-maxup').value,
+   alt:document.getElementById('sm-alt').checked?'1':'0'});
+ };
+ showMenu(e,m);
+}
+
+// --- app menu: install, magnet links, notifications
+var INSTALL=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();INSTALL=e;});
+function appInstall(){
+ hideMenu();
+ if(INSTALL){INSTALL.prompt();INSTALL=null;return;}
+ toast('{{js:Use the browser menu: Install app, or Share and Add to Home Screen. Browsers offer it on HTTPS or localhost.}}');
+}
+function magnetHandler(){
+ hideMenu();
+ try{navigator.registerProtocolHandler('magnet',location.href.split(/[?#]/)[0]+'?w=addlink&link=%s');toast('{{js:Asked the browser to open magnet links here.}}');}
+ catch(e){toast('{{js:This browser cannot open magnet links here (it needs HTTPS or localhost).}}',true);}
+}
+function appMenu(e){
+ e.stopPropagation();
+ var m=document.getElementById('appmenu');
+ m.innerHTML='<a class="menuitems" href="#" onclick="notifyToggle();return false;">'+ic(NOTIFY_ON?'l_timer_off':'l_timer')+esc(NOTIFY_ON?'{{js:Turn notifications off}}':'{{js:Notify me of finished downloads}}')+'</a>'
+  +'<a class="menuitems" href="#" onclick="magnetHandler();return false;">'+ic('l_ed2klink')+esc('{{js:Open magnet links here}}')+'</a>'
+  +'<a class="menuitems" href="#" onclick="appInstall();return false;">'+ic('l_add')+esc('{{js:Install as app}}')+'</a>'
+  +SEP+'<a class="menuitems" href="?w=addlink" onclick="hideMenu()">'+ic('l_add')+esc('{{js:Add Links…}}')+'</a>';
+ showMenu(e,m);
+}
+
+// --- remote GUI: a script that starts eMule Qt on another computer against this core
+function rgOs(){
+ var p=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+ return /win/i.test(p)?'windows':/mac|iphone|ipad/i.test(p)?'macos':'linux';
+}
+function rgLocal(h){return /^(localhost|127\.[\d.]+|::1|0\.0\.0\.0|::)$/i.test(h);}
+function rgHost(){return document.getElementById('rg-host').value.trim().replace(/^\[(.*)\]$/,'$1');}
+function rgHint(){
+ var h=rgHost(),t='';
+ if(!h)t='{{js:Enter the address other computers reach this core at.}}';
+ else if(rgLocal(h))t='{{js:Only this computer can use this address.}}';
+ document.getElementById('rg-hint').textContent=t;
+ document.getElementById('rg-save').disabled=!h||rgLocal(h);
+}
+function remoteGui(){
+ var d=document.getElementById('remotegui'),h=location.hostname.replace(/^\[(.*)\]$/,'$1');
+ if(!d.showModal){toast('{{js:This browser is too old for this dialog.}}',true);return false;}
+ // a name only this computer knows is no use in a script for another one
+ document.getElementById('rg-host').value=rgLocal(h)?'':h;
+ document.getElementById('rg-os').value=rgOs();
+ document.getElementById('rg-token').value='';
+ document.getElementById('rg-done').hidden=true;
+ rgHint();d.showModal();
+ return false;
+}
+function rgSave(){
+ var os=document.getElementById('rg-os').value,token=document.getElementById('rg-token').value.trim();
+ var q=new URLSearchParams({os:os,host:rgHost(),port:document.getElementById('rg-port').value});
+ fetch('remotegui/script?'+q,{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){
+  if(j.error){toast(j.error.message,true);return;}
+  // the token stays in this browser: put in here, as a quoted string of the script's language
+  var quoted=os==='windows'?"'"+token.replace(/['\u2018\u2019\u201A\u201B]/g,'$&$&')+"'":"'"+token.replace(/'/g,"'\\''")+"'";
+  var text=j.script.replace(/^(\$CoreToken = |CORE_TOKEN=)''/m,function(m,k){return k+quoted;});
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));
+  a.download=j.name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},10000);
+  // a download carries no "executable" mark, so bash is named
+  document.getElementById('rg-how').textContent=os==='windows'?'{{js:Right-click the saved file and choose Run with PowerShell.}}':'{{js:Open a terminal and run the line below; change the folder if the browser saves elsewhere.}}';
+  var c=document.getElementById('rg-cmd');c.hidden=os==='windows';c.textContent='bash ~/Downloads/"'+j.name+'"';
+  document.getElementById('rg-done').hidden=false;
+ }).catch(function(){toast('{{js:Could not reach the eMule core.}}',true);});
+ return false;
+}
+
+// --- phones: a long press opens the row menus a right click opens
+(function(){
+ var t=null;
+ document.addEventListener('touchstart',function(e){
+  if(e.touches.length!==1)return;
+  var tr=e.target.closest&&e.target.closest('tr[oncontextmenu],#un-list tr');if(!tr)return;
+  var p=e.touches[0];
+  t=setTimeout(function(){t=null;tr.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:p.clientX,clientY:p.clientY,view:window}));},550);
+ },{passive:true});
+ ['touchend','touchmove','touchcancel'].forEach(function(n){document.addEventListener(n,function(){if(t){clearTimeout(t);t=null;}},{passive:true});});
+})();
+
+document.addEventListener('DOMContentLoaded',function(){
+ var ts=document.getElementById('theme-select');if(ts)ts.value=EMQ_THEME;
+ var n=document.getElementById('ui-notice');if(n)setTimeout(function(){n.hidden=true;},9000);
+ filterInit();
+ statusPoll();
+});
+
+function downmenu(e,hash,st){
+ var m=document.getElementById('downmenu');
+ var h='';
+ var u='w=transfer&file='+encodeURIComponent(hash)+'&op=';
+ var ed3k=hashKind(hash)==='ed3k';   // no Stop, no automatic priority
+ h+=previewItem('api/v1/downloads/'+encodeURIComponent(hash)+'/preview');
+ h+=contentsItem((e.currentTarget.dataset||{}).type,hashKind(hash),hash);
+ if(st==='paused'||st==='stopped')
+  h+=mi(u+'resume','l_resume','{{js:Resume}}');
+ if(st==='downloading'||st==='waiting')
+  h+=mi(u+'pause','l_pause','{{js:Pause}}')+(ed3k?'':mi(u+'stop','l_stop','{{js:Stop}}'));
+ if(st==='paused'&&!ed3k)
+  h+=mi(u+'stop','l_stop','{{js:Stop}}');
+ h+=SEP;
+ h+=mi(u+'cancel','l_cancel','{{js:Cancel}}','{{js:Cancel this download?}}');
+ h+=SEP;
+ h+=mi(u+'priolow','low','{{js:Priority: Low}}');
+ h+=mi(u+'prionormal','l_none','{{js:Priority: Normal}}');
+ h+=mi(u+'priohigh','high','{{js:Priority: High}}');
+ if(!ed3k)h+=mi(u+'prioauto','l_none','{{js:Priority: Auto}}');
+ h+=SEP;
+ h+=mi('w=transfer&op=clearcompleted','m_clearcompleted','{{js:Clear Completed}}');
+ m.innerHTML=h;
+ showMenu(e,m);
+}
+
+function servermenu(e,ip,port){
+ var m=document.getElementById('servermenu');
+ var s='w=server';
+ var u=s+'&ip='+encodeURIComponent(ip)+'&port='+encodeURIComponent(port)+'&c=';
+ var h='';
+ h+=mi(u+'connect','l_connect','{{js:Connect}}');
+ h+=mi(s+'&c=disconnect','l_close','{{js:Disconnect}}');
+ h+=SEP;
+ h+=mi(u+'remove','l_remove','{{js:Remove}}');
+ h+=mi(u+'addtostatic','l_static','{{js:Add to Static}}');
+ h+=mi(u+'removefromstatic','l_remove','{{js:Remove from Static}}');
+ h+=SEP;
+ h+=mi(u+'priolow','low','{{js:Priority: Low}}');
+ h+=mi(u+'prionormal','l_none','{{js:Priority: Normal}}');
+ h+=mi(u+'priohigh','high','{{js:Priority: High}}');
+ m.innerHTML=h;
+ showMenu(e,m);
+}
+
+function sharedmenu(e,link,hash){
+ var m=document.getElementById('sharedmenu');
+ m.innerHTML=previewItem('api/v1/downloads/'+encodeURIComponent(hash)+'/preview')+contentsItem((e.currentTarget.dataset||{}).type,hashKind(hash),hash)+'<a class="menuitems" href="#" id="copyed2k">'+ic('l_ed2klink')+esc('{{js:Copy ED2K Link}}')+'</a>';
+ document.getElementById('copyed2k').onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(link);hideMenu();return false;};
+ showMenu(e,m);
+}
+function searchmenu(e,link,magnet){
+ if(!link&&!magnet)return;
+ var m=document.getElementById('searchmenu'),h='';
+ if(link)h+='<a class="menuitems" href="#" id="copysrched2k">'+ic('l_ed2klink')+esc('{{js:Copy ED2K Link}}')+'</a>';
+ if(magnet)h+='<a class="menuitems" href="#" id="copysrchmagnet">'+ic('h_torrent')+esc('{{js:Copy Magnet Link}}')+'</a>';
+ m.innerHTML=h;
+ var copy=function(t){return function(){if(navigator.clipboard)navigator.clipboard.writeText(t);hideMenu();return false;};};
+ if(link)document.getElementById('copysrched2k').onclick=copy(link);
+ if(magnet)document.getElementById('copysrchmagnet').onclick=copy(magnet);
+ showMenu(e,m);
+}
+</script>
+</head>
+<body>
+
+<div class="topbar">
+ <div class="topbar-left">
+  <span class="icon icon-h_emule" style="vertical-align:middle"></span>
+  <b>[eMuleAppName] [version]</b>
+ </div>
+ <div class="topbar-right">
+  <span class="status-text" id="hdr-server">[ServerName]</span>
+  <span class="hdr-speeds">
+   <span class="icon icon-arrow_down" style="vertical-align:middle"></span> <span id="hdr-down">[SpeedDown]</span> {{KB/s}}
+   <span class="icon icon-arrow_up" style="vertical-align:middle"></span> <span id="hdr-up">[SpeedUp]</span> {{KB/s}}
+  </span>
+  <a href="#" class="hdr-btn admin-only" title="{{Speed limits}}" onclick="speedMenu(event);return false;"><span class="icon icon-l_speed" style="vertical-align:middle"></span> {{Limits}}</a>
+  <select class="lang-select" id="theme-select" title="{{Theme}}" aria-label="{{Theme}}" onchange="setTheme(this.value)">
+   <option value="auto">{{Theme: Auto}}</option>
+   <option value="classic">{{Theme: Classic}}</option>
+   <option value="light">{{Theme: Light}}</option>
+   <option value="dark">{{Theme: Dark}}</option>
+  </select>
+  <select class="lang-select" title="{{Language}}" aria-label="{{Language}}" onchange="setlang(this.value)">[LanguageOptions]</select>
+  <a href="#" class="hdr-btn" title="{{More}}" onclick="appMenu(event);return false;">&#8942;</a>
+  <a href="#" class="hdr-btn" onclick="return post('w=logout')"><span class="icon icon-l_logout" style="vertical-align:middle"></span> {{Logout}}</a>
+ </div>
+</div>
+
+<div class="nav">
+ <div class="nav-main">
+  <div class="nav-tab [Page_transfer]"><a href="?w=transfer"><span class="icon icon-h_transfer"></span><br>{{Transfer}}</a></div>
+  <div class="nav-tab [Page_ed3k]" [Ed3kTabHidden]><a href="?w=ed3k"><span class="icon icon-h_ed3k"></span><br>{{ed3k}}</a></div>
+  <div class="nav-tab [Page_kad]"><a href="?w=kad"><span class="icon icon-h_kad"></span><br>{{Kad}}</a></div>
+  <div class="nav-tab [Page_server]"><a href="?w=server"><span class="icon icon-h_server"></span><br>{{Server}}</a></div>
+  <div class="nav-tab [Page_search]"><a href="?w=search"><span class="icon icon-h_search"></span><br>{{Search}}</a></div>
+  <div class="nav-tab [Page_shared]"><a href="?w=shared"><span class="icon icon-h_shared"></span><br>{{Shared}}</a></div>
+  <div class="nav-tab admin-only [Page_clients]"><a href="?w=clients"><span class="icon icon-h_clients"></span><br>{{Clients}}</a></div>
+  <div class="nav-tab [Page_messages]"><a href="?w=messages"><span class="icon icon-h_messages"></span><span class="badge" id="chat-badge" hidden></span><br>{{Messages}}</a></div>
+  <div class="nav-tab [Page_usenet]"><a href="?w=usenet"><span class="icon icon-h_usenet"></span><br>{{Usenet}}</a></div>
+  <div class="nav-tab [Page_torrents]"><a href="?w=torrents"><span class="icon icon-h_torrent"></span><br>{{Torrents}}</a></div>
+  <div class="nav-tab [Page_hoster]"><a href="?w=hoster"><span class="icon icon-h_hoster"></span><br>{{Hoster}}</a></div>
+  <div class="nav-tab [Page_stats]"><a href="?w=stats"><span class="icon icon-h_statistic"></span><br>{{Statistics}}</a></div>
+  <div class="nav-tab [Page_graphs]"><a href="?w=graphs"><span class="icon icon-h_graph"></span><br>{{Graphs}}</a></div>
+  <div class="nav-tab [Page_options]"><a href="?w=options"><span class="icon icon-h_preferences"></span><br>{{Preferences}}</a></div>
+  <div class="nav-tab admin-only"><a href="#" onclick="return remoteGui()"><span class="icon icon-h_remotegui"></span><br>{{Remote GUI}}</a></div>
+ </div>
+ <div class="nav-right">
+  <a class="nav-link [Page_sinfo]" href="?w=sinfo"><span class="icon icon-h_log" style="vertical-align:middle"></span>&nbsp;{{Server Info}}</a><br>
+  <a class="nav-link [Page_log]" href="?w=log"><span class="icon icon-h_log" style="vertical-align:middle"></span>&nbsp;{{Log}}</a><br>
+  <a class="nav-link [Page_debuglog]" href="?w=debuglog"><span class="icon icon-h_log" style="vertical-align:middle"></span>&nbsp;{{Debug}}</a><br>
+  <a class="nav-link [Page_scheduler]" href="?w=scheduler"><span class="icon icon-l_scheduler" style="vertical-align:middle"></span>&nbsp;{{Scheduler}}</a><br>
+  <a class="nav-link [Page_myinfo]" href="?w=myinfo"><span class="icon icon-l_info" style="vertical-align:middle"></span>&nbsp;{{My Info}}</a>
+ </div>
+</div>
+[UiNotice]
+<div id="speedmenu" class="popmenu speedmenu" data-down="[LimitDown]" data-up="[LimitUp]" data-capdown="[CapDown]" data-capup="[CapUp]" data-alt="[AltSpeed]"></div>
+<div id="appmenu" class="popmenu"></div>
+<dialog id="remotegui" class="rg-dialog admin-only" aria-labelledby="rg-title">
+ <form method="dialog" onsubmit="if(event.submitter&amp;&amp;event.submitter.id==='rg-save'){event.preventDefault();rgSave();}">
+  <div class="section-header" id="rg-title">{{Create Core Connect Script}}</div>
+  <p>{{Saves a script that starts eMule Qt on another computer and connects it to this core.}}</p>
+  <table>
+   <tr><td><label for="rg-host">{{Address:}}</label></td><td><input type="text" id="rg-host" size="34" autocomplete="off" spellcheck="false" placeholder="{{public IP address or domain (required)}}" oninput="rgHint()"></td></tr>
+   <tr><td><label for="rg-port">{{Port:}}</label></td><td><input type="number" id="rg-port" min="1" max="65535" required value="[IpcPort]"></td></tr>
+   <tr><td><label for="rg-os">{{Script for:}}</label></td><td><select id="rg-os">
+    <option value="windows">{{Windows (PowerShell .ps1)}}</option>
+    <option value="macos">{{macOS (Terminal .command)}}</option>
+    <option value="linux">{{Linux (shell .sh)}}</option></select></td></tr>
+   <tr><td><label for="rg-token">{{Token:}}</label></td><td><input type="password" id="rg-token" size="34" autocomplete="off" placeholder="{{empty: the script asks for it}}"></td></tr>
+  </table>
+  <p id="rg-hint" class="rg-note" role="status"></p>
+  <p class="rg-note">{{Where to find the token: in eMule Qt on the core's computer under Options › General › Core, or in preferences.yml under ipc, tokens. Docker: the EMULEQT_IPC_TOKEN you set, or the one printed in docker logs.}} <code>[IpcPrefsFile]</code></p>
+  <p class="rg-note">{{The token stays in this browser and is not sent. Anyone with the script then has full control of the core.}}</p>
+  <p class="rg-note rg-warn" data-local="[IpcLocalOnly]">{{This core accepts only connections from this computer. Change the address under Options › General › Core first.}}</p>
+  <div id="rg-done" hidden><b id="rg-how"></b><br><code id="rg-cmd"></code></div>
+  <div class="rg-buttons"><button type="submit" id="rg-save">{{Save}}</button> <button type="submit" formnovalidate>{{Close}}</button></div>
+ </form>
+</dialog>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="dropzone" class="dropzone" hidden><div>{{Drop to add: .torrent, .nzb, .emulecollection, link containers, or links}}</div></div>
+<script>if(!ADMIN)document.querySelectorAll('.topbar .admin-only,.nav .admin-only').forEach(function(x){x.hidden=true;});</script>
+
+<div class="page-content">
+<--TMPL_HEADER_END-->
+
+
+<-- ################################################################# -->
+<-- ######################### STYLESHEET ############################ -->
+<-- ################################################################# -->
+
+<--TMPL_HEADER_STYLESHEET-->
+<style>
+/* === Base === */
+body {
+  margin: 0; padding: 0;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-size: 8pt;
+  background: #005784;
+  color: #FFFFFF;
+}
+a:active, a:link, a:visited { color: #FFFFFF; text-decoration: none; }
+a:hover { color: #FFC412; text-decoration: none; }
+form { display: inline; }
+img { border: 0; }
+
+/* === Top bar === */
+.topbar {
+  background: #003C6E;
+  padding: 6px 12px;
+  border-bottom: 1px solid #002244;
+}
+.topbar-left { font-size: 9pt; }
+.topbar-right { font-size: 8pt; white-space: nowrap; }
+.status-text { color: #99CCFF; }
+.lang-select { font-size: 7.5pt; background: #1F76A5; color: #FFFFFF; border: 1px solid #002244; }
+
+/* === Navigation === */
+.nav {
+  display: flex; align-items: stretch;
+  background: #1F76A5;
+  border-bottom: 2px solid #003C6E;
+  padding: 0;
+}
+.nav-main {
+  display: flex; align-items: stretch;
+  flex: 1;
+}
+.nav-tab {
+  padding: 6px 12px 4px;
+  text-align: center;
+  white-space: nowrap;
+}
+.nav-tab a {
+  display: flex; flex-direction: column; align-items: center;
+  color: #FFFFFF; font-weight: bold; font-size: 7.5pt;
+  text-decoration: none;
+}
+.nav-tab a:hover { color: #FFC412; }
+.nav-tab .icon { margin-bottom: 2px; }
+.nav-tab.active {
+  background: #005784;
+  border-bottom: 3px solid #FFC412;
+}
+.nav-tab.active a { color: #FFC412; }
+.nav-right {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 4px 12px; white-space: nowrap; font-size: 7.5pt;
+  line-height: 1.5;
+}
+.nav-link { color: #FFFFFF; text-decoration: none; }
+.nav-link:hover { color: #FFC412; }
+.nav-link.active { color: #FFC412; font-weight: bold; }
+
+/* === Page content === */
+.page-content { padding: 8px 12px; }
+
+/* === Section headers === */
+.section-header {
+  background: #000000;
+  padding: 4px 8px;
+  font-weight: bold;
+  font-size: 8pt;
+}
+
+/* === Table styles === */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8pt;
+}
+.data-table th {
+  background: #005784;
+  padding: 3px 6px;
+  text-align: center;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.data-table th a { color: #FFFFFF; }
+.data-table th a:hover { color: #FFC412; }
+.data-table th.left { text-align: left; }
+.data-table td {
+  padding: 2px 6px;
+  background: #1F76A5;
+  border-bottom: 1px solid #005784;
+  white-space: nowrap;
+}
+.data-table td.left { text-align: left; }
+.data-table td.right { text-align: right; }
+.data-table td.center { text-align: center; }
+
+/* === Download status colors === */
+.dl-downloading, .dl-downloading a { color: #00FF00; }
+.dl-paused, .dl-paused a { color: #C1C1C1; }
+.dl-complete, .dl-complete a { color: #1D3445; }
+.dl-error, .dl-error a { color: #FF4040; }
+.dl-waiting, .dl-waiting a { color: #FFFFFF; }
+.dl-hashing, .dl-hashing a { color: #FFFF00; }
+.dl-stalled, .dl-stalled a { color: #FFC412; }
+.dl-stopped, .dl-stopped a { color: #A0A0A0; }
+
+/* === Upload status colors === */
+.ul-uploading, .ul-uploading a { color: #00FF00; }
+.ul-connecting, .ul-connecting a { color: #FFFFFF; }
+
+/* === Server status colors === */
+.srv-connected, .srv-connected a { color: #00FF00; }
+.srv-disconnected, .srv-disconnected a { color: #FFFFFF; }
+
+/* === Progress bar === */
+.progress-bar {
+  background: #000000;
+  border: 1px solid #333;
+  height: 13px;
+  width: 200px;
+  display: inline-block;
+  vertical-align: middle;
+  position: relative;
+}
+.confidence-likely_fake { color:#D00000; font-weight:bold; }
+.confidence-suspect { color:#D06000; }
+.confidence-caution { color:#A08000; }
+.confidence-genuine { color:#008000; }
+.progress-fill {
+  background: #00AA00;
+  height: 100%;
+  transition: width 0.3s;
+}
+.progress-text {
+  position: absolute;
+  width: 100%;
+  text-align: center;
+  font-size: 7pt;
+  line-height: 13px;
+  color: #FFFFFF;
+  top: 0; left: 0;
+}
+
+/* === Shared / common panel === */
+.commontext {
+  background: #FFFFFF;
+  color: #000000;
+  font-size: 8pt;
+  padding: 8px;
+}
+.smallheader {
+  background: #003C6E;
+  color: #FFFFFF;
+  padding: 3px 6px;
+  font-size: 8pt;
+}
+
+/* === Search form === */
+.search-form {
+  background: #1F76A5;
+  padding: 8px;
+}
+.search-form td { padding: 3px 6px; font-size: 8pt; }
+.search-form input[type="text"],
+.search-form select {
+  border: 1px dotted #000;
+  padding: 2px 4px;
+  font-size: 8pt;
+}
+
+/* === Preferences === */
+.pref-section { background: #005784; padding: 4px 8px; font-weight: bold; }
+.pref-row { background: #2184B5; padding: 4px 8px; }
+.pref-row input[type="text"] {
+  border: 1px dotted #000;
+  padding: 2px 4px;
+  font-size: 8pt;
+  width: 60px;
+}
+
+/* === Log === */
+.log-box {
+  background: #FFFFFF;
+  color: #000000;
+  font-family: "Lucida Console", monospace;
+  font-size: 8pt;
+  padding: 8px;
+  white-space: pre-wrap;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+/* === Footer row (table totals) === */
+.data-table tfoot td {
+  background: #005784;
+  font-weight: bold;
+  font-size: 7.5pt;
+}
+
+/* === Graphs === */
+.graph-container {
+  border: 1px solid green;
+  height: 150px;
+  background: url(stats_back.gif);
+  position: relative;
+}
+
+/* === Kad === */
+.kad-table {
+  width: 40%;
+  margin: 0 auto;
+  border-collapse: collapse;
+}
+.kad-table td {
+  background: #2184B5;
+  padding: 4px 8px;
+  font-size: 9pt;
+}
+
+/* === Misc === */
+.message { font-weight: bold; background: #005784; padding: 4px 8px; }
+
+/* === Context menus === */
+.popmenu {
+  position:absolute; background:#005784; border:1px solid #000;
+  padding:0; z-index:100; display:none; min-width:140px;
+  line-height:18px; font:normal 12px Tahoma;
+}
+.popmenu a, .popmenu a:link, .popmenu a:visited { color:#fff; text-decoration:none; }
+.menuitems {
+  padding:2px 6px; white-space:nowrap; cursor:pointer; display:block;
+  font-size:8pt;
+}
+.menuitems:hover { background:#003C6E; }
+.menuitems .icon { vertical-align:middle; margin-right:4px; background-color:#003C6E; border:2px #003C6E solid; }
+.menusep { border-top:1px solid #003C6E; margin:0; }
+
+/* === Usenet === */
+[hidden] { display:none !important; }
+.un-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:2px; background:#003C6E; padding:3px 6px; }
+.un-btn { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border:1px solid transparent; cursor:pointer; }
+.un-btn:hover { border-color:#1F76A5; }
+.un-btn.disabled { opacity:.45; pointer-events:none; }
+.un-toolsep { width:1px; height:16px; background:#1F76A5; margin:0 4px; }
+.un-cattabs { margin-left:auto; display:flex; flex-wrap:wrap; gap:2px; }
+.un-cattab { padding:2px 10px; background:#1F76A5; border:1px solid #005784; }
+.un-cattab.active { background:#005784; border-bottom:2px solid #FFC412; font-weight:bold; }
+.un-table tr.un-item td { cursor:default; }
+.un-table tr.un-selected td { background:#2E8FC2; }
+.un-table tr.un-active td { font-weight:bold; }
+.un-table tr.un-failed td { color:#FF7070; }
+.un-table tr.un-paused td { color:#C1C1C1; }
+.un-table tr.un-post td { color:#9FD4FF; font-weight:bold; }
+.un-table tr.un-post .progress-fill { background:#3399FF; }
+.un-table tr.un-file td { background:#2A86B8; }
+.un-table td.un-fname { padding-left:34px; }
+.data-table tr.un-par2 td { color:#B8C8D4; }
+.data-table tr.tf-skip td { color:#888888; }
+.un-table .progress-bar { width:110px; }
+.tree-toggle { display:inline-block; width:16px; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:center; cursor:pointer; }
+.tree-toggle::before { content:"\25B8"; }
+.tree-toggle[aria-expanded="true"]::before { content:"\25BE"; }
+.tree-toggle:disabled { visibility:hidden; }
+.tree-toggle:focus-visible { outline:2px solid #FFC412; outline-offset:-2px; }
+.data-table tr.tree-head td { font-weight:bold; }
+.data-table tr.tree-child td { background:#2A86B8; }
+.data-table tr.tree-child td.tree-name { padding-left:34px; }
+.un-expander { display:inline-block; width:14px; text-align:center; cursor:pointer; }
+.un-lock { margin-right:3px; }
+.un-summary { background:#003C6E; padding:3px 8px; }
+.un-notice { background:#005784; padding:4px 8px; margin:4px 0; }
+.un-notice.error { color:#FFB0B0; }
+.un-panel { background:#1F76A5; border:1px solid #003C6E; padding:6px; margin:4px 0; }
+.un-panel td { padding:3px 6px; vertical-align:top; }
+.un-panel textarea { width:460px; max-width:100%; height:60px; font-size:8pt; }
+.un-panel input, .un-panel select, .un-panel button { font-size:8pt; }
+.un-details-title { font-size:11pt; font-weight:bold; padding:6px 0; }
+.un-details-grid { display:grid; grid-template-columns:auto 1fr auto 1fr; gap:3px 12px; margin-bottom:8px; }
+.un-details-grid .k { color:#99CCFF; }
+.un-chooser { position:fixed; left:50%; top:25%; transform:translateX(-50%); background:#005784; border:1px solid #000; padding:8px; z-index:200; min-width:380px; }
+
+.archive-box { max-width:calc(100vw - 24px); top:10%; }
+.archive-list { max-height:60vh; overflow:auto; }
+.archive-status { padding:4px 0; }
+
+/* === Header controls, notices, drag and drop === */
+.topbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; }
+.topbar-right { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; justify-content:flex-end; }
+.hdr-speeds { white-space:nowrap; }
+.hdr-btn { white-space:nowrap; padding:1px 4px; }
+.nav-tab a { position:relative; }
+/* two columns, so a fifth link does not make the bar taller */
+.nav-right { display:grid; grid-template-columns:auto auto; gap:0 14px; align-content:center; }
+.nav-right br { display:none; }
+.badge { position:absolute; top:-2px; right:-6px; background:#D00000; color:#fff; border-radius:8px; padding:0 5px; font-size:7pt; line-height:14px; }
+.ui-notice { margin:6px 12px 0; padding:4px 8px; background:#005784; border-left:3px solid #00CC00; font-weight:bold; }
+.ui-notice.failed { border-left-color:#FF4040; color:#FFB0B0; }
+.toasts { position:fixed; right:12px; bottom:12px; z-index:300; display:flex; flex-direction:column; gap:6px; max-width:min(420px, calc(100vw - 24px)); }
+.toast { background:#003C6E; border:1px solid #002244; border-left:4px solid #00CC00; padding:6px 10px; font-size:8.5pt; box-shadow:0 2px 8px rgba(0,0,0,.4); cursor:pointer; transition:opacity .4s; word-break:break-word; }
+.toast.failed { border-left-color:#FF4040; }
+.toast.gone { opacity:0; }
+.dropzone { position:fixed; inset:0; z-index:400; background:rgba(0,40,80,.75); display:flex; align-items:center; justify-content:center; pointer-events:none; }
+.dropzone div { border:3px dashed #FFC412; padding:40px 60px; font-size:14pt; font-weight:bold; color:#fff; text-align:center; max-width:80vw; }
+.speedmenu { padding:4px; min-width:300px; }
+.sm-cols { display:flex; gap:8px; }
+.sm-col { flex:1; }
+.sm-head { font-weight:bold; padding:2px 6px; border-bottom:1px solid #003C6E; margin-bottom:2px; }
+.sm-cur { font-weight:bold; color:#FFC412 !important; }
+.sm-own { padding:4px 6px; }
+.sm-own input { width:70px; }
+.sm-foot { padding:4px 6px; border-top:1px solid #003C6E; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+
+/* === List filter and bulk actions === */
+.filterbar { display:flex; align-items:center; gap:6px; padding:3px 6px; background:#003C6E; }
+.filterbar input[type="search"] { width:220px; max-width:60vw; padding:2px 4px; font-size:8pt; }
+.filterbar select { font-size:8pt; }
+.flt-count { color:#99CCFF; }
+.bulkbar { display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:3px 6px; background:#003C6E; }
+.bulkbar button, .bulkbar select { font-size:8pt; }
+.data-table td.chk, .data-table th.chk { width:18px; text-align:center; }
+
+/* === ed3k, Messages, Scheduler, Add Link === */
+.ed3k-status { width:60%; margin:6px auto; }
+.msg-wrap { display:flex; gap:8px; align-items:flex-start; }
+.msg-friends { flex:0 0 340px; max-width:100%; }
+.msg-chat { flex:1; min-width:0; }
+.data-table tr.active td { background:#2E8FC2; }
+.friend-online { color:#00FF00; }
+.chat-log { background:#FFFFFF; color:#000; height:360px; overflow-y:auto; padding:6px 8px; font-size:9pt; }
+.chat-line { padding:1px 0; word-wrap:break-word; }
+.chat-line .chat-time { color:#808080; font-size:7.5pt; }
+.chat-in b { color:#0050A0; }
+.chat-out b { color:#A05000; }
+.chat-form { display:flex; gap:4px; padding:4px 0; }
+.chat-form input[type="text"] { flex:1; padding:4px; font-size:9pt; }
+.add-friend input { width:120px; }
+form.add-friend, form.sched-add { display:block; margin-top:6px; }
+.sched-add td { padding:3px 6px; }
+.addlink-box textarea { width:100%; box-sizing:border-box; height:120px; font-size:8.5pt; }
+
+/* === Remote GUI dialog === */
+.rg-dialog { background:#005784; color:inherit; border:1px solid #000; padding:8px; width:520px; max-width:calc(100vw - 24px); box-sizing:border-box; }
+.rg-dialog::backdrop { background:rgba(0,0,0,.45); }
+.rg-dialog td { padding:3px 6px; }
+.rg-dialog input[type="text"], .rg-dialog input[type="password"] { max-width:100%; box-sizing:border-box; }
+.rg-note { margin:6px; opacity:.85; }
+.rg-note:empty, .rg-warn[data-local="0"] { display:none; }
+.rg-warn { opacity:1; border-left:3px solid #FFC412; padding-left:6px; }
+.rg-dialog code { word-break:break-all; user-select:all; }
+#rg-done { margin:6px; }
+.rg-buttons { text-align:right; padding-top:6px; }
+
+/* === webui.js === */
+.ui-wrap { width:90%; margin:8px auto; }
+#ui-kadbar { box-sizing:border-box; }
+.ui-dialog.ui-wide { width:min(1100px, calc(100vw - 24px)); }
+.ui-dbody { max-height:calc(100vh - 160px); overflow:auto; }
+.ui-tabs { display:flex; flex-wrap:wrap; gap:2px; padding:4px 0; }
+.ui-tabs button { color:inherit; font-size:8.5pt; cursor:pointer; }
+.ui-tabs button[aria-selected="true"] { background:#005784; border-bottom:2px solid #FFC412; font-weight:bold; }
+.ui-tab button { background:none; border:0; padding:0; }
+.ui-tab button[aria-selected="true"] { background:none; border:0; }
+.ui-note { margin:6px; }
+.ui-form { display:grid; grid-template-columns:minmax(100px, auto) 1fr; gap:6px 10px; align-items:center; padding:8px 4px; }
+.ui-form button { justify-self:start; }
+.ui-inline { margin:6px 0; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.ui-parts { display:block; box-sizing:border-box; width:100%; height:18px; border:1px solid #000; margin:4px 0; }
+.ui-legend { font-size:7.5pt; margin-bottom:8px; }
+.ui-legend i, .ui-keys i { display:inline-block; width:10px; height:10px; margin:0 4px 0 8px; vertical-align:-1px; }
+.ui-legend span { margin-left:12px; }
+.ui-more { background:none; border:0; color:inherit; cursor:pointer; padding:0 5px; font-weight:bold; }
+.ui-more:focus-visible, .ui-sort:focus-visible, .menuitems:focus-visible { outline:2px solid #FFC412; outline-offset:-2px; }
+.ui-sort { cursor:pointer; position:relative; user-select:none; }
+.ui-sort[aria-sort="ascending"]::after { content:" \25B2"; font-size:6pt; }
+.ui-sort[aria-sort="descending"]::after { content:" \25BC"; font-size:6pt; }
+.ui-grip { position:absolute; top:0; right:0; width:6px; height:100%; cursor:col-resize; touch-action:none; }
+.ui-pager { margin-left:auto; }
+.ui-cols { margin-left:auto; }
+.ui-pager:not([hidden]) + .ui-cols { margin-left:0; }
+.ui-inline .icon, .bulkbar .icon { vertical-align:middle; }
+.ui-x { opacity:.7; }
+.ui-log { height:55vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-family:monospace; text-align:left; }
+.ui-log-warning { color:#8A5A00; }
+.ui-log-error, .ui-log-fatal { color:#B00000; }
+html[data-theme="dark"] .ui-log-warning { color:#F2C46D; }
+html[data-theme="dark"] .ui-log-error, html[data-theme="dark"] .ui-log-fatal { color:#FF9090; }
+.ui-tree summary { cursor:pointer; padding:2px 4px; font-weight:bold; }
+.ui-branch { margin-left:22px; }
+.ui-branch > div { display:flex; justify-content:space-between; max-width:520px; gap:20px; padding:1px 4px; }
+.ui-branch > div:hover { background:rgba(128,160,200,.2); }
+.ui-graph { margin:0 0 12px; }
+.ui-graph .graph-title { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; }
+.ui-keys b { display:inline-block; min-width:44px; }
+.ui-axis { display:flex; justify-content:space-between; font-size:7pt; padding:2px 4px; }
+.ui-hot { font-weight:bold; }
+.ui-pref { display:grid; grid-template-columns:minmax(0, 1fr) 300px; gap:12px; align-items:center; padding:5px 8px; margin-bottom:1px; }
+.ui-pref small { display:block; opacity:.7; }
+.ui-pref input[type="text"], .ui-pref input[type="password"] { width:100%; box-sizing:border-box; }
+.ui-changed { box-shadow:inset 4px 0 #FFC412; }
+.ui-filters { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:6px 12px; padding:6px 0; }
+.ui-filters label { display:flex; flex-direction:column; }
+.chat-line img { display:block; background:#fff; margin:4px 0; }
+
+/* === Phones === */
+@media (max-width: 760px) {
+  body { font-size:9pt; }
+  .topbar { padding:6px 8px; }
+  .topbar-right { justify-content:flex-start; }
+  .nav { flex-direction:column; }
+  .nav-main { overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+  .nav-tab { padding:4px 8px 2px; }
+  .nav-right { display:flex; flex-direction:row; flex-wrap:wrap; gap:2px 14px; padding:4px 8px; line-height:2; }
+  .nav-right br { display:none; }
+  .page-content { padding:6px 4px; }
+  .ui-wrap { width:100%; }
+  .ui-pref, .ui-form { grid-template-columns:1fr; }
+  .ui-more { padding:4px 10px 4px 2px; }
+  [data-live], .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .data-table .opt { display:none; }
+  .data-table td.left { white-space:normal; word-break:break-word; min-width:120px; }
+  .progress-bar { width:64px; }
+  table[width] { width:100% !important; }
+  .kad-table, .ed3k-status { width:100%; }
+  .menuitems { padding:8px 10px; font-size:10pt; }
+  input, select, textarea, button { font-size:16px !important; }
+  .search-form textarea, .un-panel textarea { width:100%; box-sizing:border-box; }
+  .msg-wrap { flex-direction:column; }
+  .msg-friends { flex:none; width:100%; }
+  .chat-log { height:50vh; }
+  .speedmenu { min-width:0; width:calc(100vw - 24px); }
+  .sm-cols { flex-direction:column; }
+  .un-chooser { min-width:0; width:calc(100vw - 24px); }
+  .un-cattabs { margin-left:0; }
+}
+
+/* === Themes: classic is the rules above; dark and light override them === */
+html[data-theme="dark"] body { background:#1B1D22; color:#E4E6EA; }
+html[data-theme="dark"] .topbar { background:#121418; border-bottom-color:#000; }
+html[data-theme="dark"] .status-text, html[data-theme="dark"] .flt-count { color:#9FB4CC; }
+html[data-theme="dark"] .nav { background:#24272E; border-bottom-color:#121418; }
+html[data-theme="dark"] .nav-tab.active { background:#1B1D22; }
+html[data-theme="dark"] .data-table th { background:#2C3038; }
+html[data-theme="dark"] .data-table td { background:#24272E; border-bottom-color:#1B1D22; }
+html[data-theme="dark"] .data-table tr.tree-child td { background:#1F2228; }
+html[data-theme="dark"] .data-table tfoot td, html[data-theme="dark"] .pref-section,
+html[data-theme="dark"] .message, html[data-theme="dark"] .un-notice, html[data-theme="dark"] .ui-notice { background:#2C3038; }
+html[data-theme="dark"] .pref-row, html[data-theme="dark"] .kad-table td, html[data-theme="dark"] .search-form,
+html[data-theme="dark"] .un-panel { background:#24272E; }
+html[data-theme="dark"] .smallheader, html[data-theme="dark"] .un-toolbar, html[data-theme="dark"] .un-summary,
+html[data-theme="dark"] .filterbar, html[data-theme="dark"] .bulkbar, html[data-theme="dark"] .toast { background:#121418; border-color:#000; }
+html[data-theme="dark"] .commontext, html[data-theme="dark"] .log-box, html[data-theme="dark"] .chat-log { background:#14161A; color:#D0D4DA; }
+html[data-theme="dark"] .chat-in b { color:#7FB2F0; }
+html[data-theme="dark"] .chat-out b { color:#F0B070; }
+html[data-theme="dark"] .popmenu { background:#2C3038; border-color:#000; }
+html[data-theme="dark"] .menuitems:hover { background:#3A3F49; }
+html[data-theme="dark"] .menuitems .icon { background-color:#3A3F49; border-color:#3A3F49; }
+html[data-theme="dark"] .menusep, html[data-theme="dark"] .sm-head, html[data-theme="dark"] .sm-foot { border-color:#3A3F49; }
+html[data-theme="dark"] .lang-select { background:#2C3038; border-color:#000; }
+html[data-theme="dark"] .un-cattab { background:#2C3038; border-color:#1B1D22; }
+html[data-theme="dark"] .un-cattab.active, html[data-theme="dark"] .ui-tabs > button[aria-selected="true"] { background:#1B1D22; }
+html[data-theme="dark"] .un-table tr.un-selected td, html[data-theme="dark"] .data-table tr.active td { background:#3A4A63; }
+html[data-theme="dark"] .un-table tr.un-file td { background:#2A2D34; }
+html[data-theme="dark"] .un-chooser, html[data-theme="dark"] .rg-dialog { background:#2C3038; }
+html[data-theme="dark"] input[type="text"], html[data-theme="dark"] input[type="search"], html[data-theme="dark"] input[type="number"],
+html[data-theme="dark"] input[type="password"], html[data-theme="dark"] input[type="time"],
+html[data-theme="dark"] textarea, html[data-theme="dark"] select { background:#14161A; color:#E4E6EA; border:1px solid #3A3F49; }
+html[data-theme="dark"] .dl-complete, html[data-theme="dark"] .dl-complete a { color:#8FB3D9; }
+html[data-theme="dark"] .graph-box { background:#101218; border-color:#2C3038; }
+html[data-theme="dark"] .graph-title { background:#121418; }
+
+html[data-theme="light"] body { background:#F3F5F8; color:#1A1A1A; }
+html[data-theme="light"] a:active, html[data-theme="light"] a:link, html[data-theme="light"] a:visited { color:#0B4F8A; }
+html[data-theme="light"] a:hover { color:#C77700; }
+html[data-theme="light"] .topbar { background:#FFFFFF; border-bottom-color:#C8D2DE; }
+html[data-theme="light"] .status-text, html[data-theme="light"] .flt-count { color:#3B6FA0; }
+html[data-theme="light"] .nav { background:#E4EBF3; border-bottom-color:#B8C6D6; }
+html[data-theme="light"] .nav-tab a, html[data-theme="light"] .nav-link { color:#1A3550; }
+html[data-theme="light"] .nav-tab.active { background:#F3F5F8; border-bottom-color:#E09000; }
+html[data-theme="light"] .nav-tab.active a, html[data-theme="light"] .nav-link.active { color:#B06A00; }
+html[data-theme="light"] .section-header { background:#D7E2EE; color:#10253A; }
+html[data-theme="light"] .data-table th { background:#C9D7E6; color:#10253A; }
+html[data-theme="light"] .data-table th a { color:#10253A; }
+html[data-theme="light"] .data-table td { background:#FFFFFF; border-bottom-color:#E1E7EE; }
+html[data-theme="light"] .data-table tr.tree-child td { background:#F3F7FB; }
+html[data-theme="light"] .data-table tfoot td, html[data-theme="light"] .pref-section { background:#C9D7E6; color:#10253A; }
+html[data-theme="light"] .pref-row, html[data-theme="light"] .kad-table td { background:#FFFFFF; }
+html[data-theme="light"] .kad-table td[style] { color:#FFFFFF; }
+html[data-theme="light"] .search-form, html[data-theme="light"] .un-panel, html[data-theme="light"] .message,
+html[data-theme="light"] .un-notice, html[data-theme="light"] .ui-notice { background:#E9EEF4; }
+html[data-theme="light"] .smallheader, html[data-theme="light"] .un-toolbar, html[data-theme="light"] .un-summary,
+html[data-theme="light"] .filterbar, html[data-theme="light"] .bulkbar { background:#D7E2EE; color:#10253A; }
+html[data-theme="light"] .toast { background:#FFFFFF; color:#1A1A1A; border-color:#9FB0C3; }
+html[data-theme="light"] .popmenu { background:#FFFFFF; border-color:#9FB0C3; }
+html[data-theme="light"] .popmenu a, html[data-theme="light"] .popmenu a:link, html[data-theme="light"] .popmenu a:visited { color:#1A1A1A; }
+html[data-theme="light"] .menuitems:hover { background:#DDE7F2; }
+html[data-theme="light"] .menuitems .icon { background-color:transparent; border-color:transparent; }
+html[data-theme="light"] .menusep, html[data-theme="light"] .sm-head, html[data-theme="light"] .sm-foot { border-color:#C8D2DE; }
+html[data-theme="light"] .sm-cur { color:#B06A00 !important; }
+html[data-theme="light"] .lang-select { background:#FFFFFF; color:#1A1A1A; border-color:#9FB0C3; }
+html[data-theme="light"] .un-cattab { background:#E4EBF3; border-color:#C8D2DE; }
+html[data-theme="light"] .un-cattab.active, html[data-theme="light"] .ui-tabs > button[aria-selected="true"] { background:#FFFFFF; }
+html[data-theme="light"] .un-table tr.un-selected td, html[data-theme="light"] .data-table tr.active td { background:#CFE0F5; }
+html[data-theme="light"] .un-table tr.un-file td { background:#F4F7FA; }
+html[data-theme="light"] .un-chooser, html[data-theme="light"] .rg-dialog { background:#FFFFFF; border-color:#9FB0C3; }
+html[data-theme="light"] .dl-downloading, html[data-theme="light"] .dl-downloading a,
+html[data-theme="light"] .ul-uploading, html[data-theme="light"] .ul-uploading a,
+html[data-theme="light"] .srv-connected, html[data-theme="light"] .srv-connected a,
+html[data-theme="light"] .friend-online { color:#0A7A0A; }
+html[data-theme="light"] .dl-paused, html[data-theme="light"] .dl-paused a, html[data-theme="light"] .dl-stopped,
+html[data-theme="light"] .dl-stopped a, html[data-theme="light"] .un-table tr.un-paused td { color:#707070; }
+html[data-theme="light"] .dl-waiting, html[data-theme="light"] .dl-waiting a, html[data-theme="light"] .ul-connecting,
+html[data-theme="light"] .srv-disconnected, html[data-theme="light"] .srv-disconnected a { color:#1A1A1A; }
+html[data-theme="light"] .dl-hashing, html[data-theme="light"] .dl-hashing a { color:#8A7A00; }
+html[data-theme="light"] .dl-stalled, html[data-theme="light"] .dl-stalled a { color:#B06A00; }
+html[data-theme="light"] .dl-error, html[data-theme="light"] .dl-error a, html[data-theme="light"] .un-table tr.un-failed td { color:#C00000; }
+html[data-theme="light"] .un-table tr.un-post td { color:#1060B0; }
+html[data-theme="light"] .data-table tr.un-par2 td, html[data-theme="light"] .data-table tr.tf-skip td { color:#7A8A96; }
+html[data-theme="light"] .un-details-grid .k { color:#3B6FA0; }
+</style>
+<--TMPL_HEADER_STYLESHEET_END-->
+
+
+<-- ################################################################# -->
+<-- ############################ FOOTER ############################# -->
+<-- ################################################################# -->
+
+<--TMPL_FOOTER-->
+</div>
+<div id="downmenu" class="popmenu"></div>
+<div id="servermenu" class="popmenu"></div>
+<div id="sharedmenu" class="popmenu"></div>
+<div id="searchmenu" class="popmenu"></div>
+<div id="usenetmenu" class="popmenu"></div>
+<script src="ui/strings.js"></script>
+<script src="webui.js?v=14"></script>
+</body>
+</html>
+<--TMPL_FOOTER_END-->
+
+
+<-- ################################################################# -->
+<-- ######################## SERVER LIST ############################ -->
+<-- ################################################################# -->
+
+<--TMPL_SERVER_LIST-->
+<div class="section-header">
+ <span class="icon icon-l_server" style="vertical-align:middle"></span>&nbsp; {{Server List}}
+</div>
+<div id="ui-server" class="bulkbar" hidden></div>
+<div data-live="servers">
+<table class="data-table" data-filter="servers">
+ <thead>
+  <tr>
+   <th class="left">{{Server Name}}</th>
+   <th class="opt">{{Address}}</th>
+   <th class="opt">{{Port}}</th>
+   <th class="opt">{{Description}}</th>
+   <th class="opt">{{Ping}}</th>
+   <th>{{Users}}</th>
+   <th class="opt">{{Files}}</th>
+   <th class="opt">{{Priority}}</th>
+   <th class="opt">{{Static}}</th>
+   <th class="opt">{{Failed}}</th>
+   <th>{{Status}}</th>
+  </tr>
+ </thead>
+ <tbody>
+ [ServerList]
+ </tbody>
+</table>
+</div>
+<--TMPL_SERVER_LIST_END-->
+
+
+<--TMPL_SERVER_LINE-->
+<tr class="srv-[ServerStatus]" data-ip="[ServerAddr]" data-port="[ServerPort]" data-disabled="[ServerDisabled]" data-status="[ServerStatus]" data-status-text="[ServerStatusText]" oncontextmenu="servermenu(event,this.dataset.ip,this.dataset.port)">
+ <td class="left">[ServerName]</td>
+ <td class="center opt">[ServerAddr][ServerAddr6]</td>
+ <td class="center opt">[ServerPort]</td>
+ <td class="left opt">[ServerDescription]</td>
+ <td class="center opt">[ServerPing]</td>
+ <td class="center">[ServerUsers]</td>
+ <td class="center opt">[ServerFiles]</td>
+ <td class="center opt">[ServerPriority]</td>
+ <td class="center opt">[ServerStatic]</td>
+ <td class="center opt">[ServerFailed]</td>
+ <td class="center"><span class="icon icon-[ServerStatus]" style="vertical-align:middle"></span> [ServerStatusText]</td>
+</tr>
+<--TMPL_SERVER_LINE_END-->
+
+
+<-- ################################################################# -->
+<-- ####################### ADD SERVER BOX ########################## -->
+<-- ################################################################# -->
+
+<--TMPL_ADDSERVERBOX-->
+&nbsp;
+<--TMPL_ADDSERVERBOX_END-->
+
+
+<-- ################################################################# -->
+<-- ######################### TRANSFER ############################## -->
+<-- ################################################################# -->
+
+<--TMPL_TRANSFER_IMAGES-->
+&nbsp;
+<--TMPL_TRANSFER_IMAGES_END-->
+
+
+<--TMPL_CATARROW-->
+&nbsp;&nbsp;&nbsp;<span class="icon icon-l_catarrow" style="vertical-align:top"></span>&nbsp;&nbsp;&nbsp;
+<--TMPL_CATARROW_END-->
+
+
+<--TMPL_DOWNARROW-->
+&nbsp;<span class="icon icon-l_downarrow" style="vertical-align:middle"></span>
+<--TMPL_DOWNARROW_END-->
+
+
+<--TMPL_UPARROW-->
+&nbsp;<span class="icon icon-l_uparrow" style="vertical-align:middle"></span>
+<--TMPL_UPARROW_END-->
+
+
+<--TMPL_DNDOUBLEARROW-->
+&nbsp;<span class="icon icon-l_dndoublearrow" style="vertical-align:middle"></span>
+<--TMPL_DNDOUBLEARROW_END-->
+
+
+<--TMPL_UPDOUBLEARROW-->
+&nbsp;<span class="icon icon-l_updoublearrow" style="vertical-align:middle"></span>
+<--TMPL_UPDOUBLEARROW_END-->
+
+
+<--TMPL_TRANSFER_LIST-->
+<table border="0" align="center" cellpadding="4" cellspacing="0" width="95%">
+ <tr>
+  <td align="center" valign="middle">
+   [DownloadFilesList]
+   &nbsp;
+   [UploadFilesList]
+  </td>
+ </tr>
+</table>
+<--TMPL_TRANSFER_LIST_END-->
+
+
+<--TMPL_TRANSFER_DOWN_HEADER-->
+<script>STREAM_TOKEN='[StreamToken]';</script>
+<form action="./" method="POST" class="ajax bulk" id="dl-form">
+<input type="hidden" name="w" value="transfer">
+<div class="section-header">
+ <span class="icon icon-arrow_down" style="vertical-align:middle"></span>&nbsp;
+ <b>{{Downloads}} (<span data-live="dlcount">[DownloadCount]</span>)</b>
+</div>
+<div class="bulkbar" [AdminHidden]>
+ <label><input type="checkbox" class="checkall"> {{All}}</label>
+ <button type="submit" name="op" value="resume">{{Resume}}</button>
+ <button type="submit" name="op" value="pause">{{Pause}}</button>
+ <button type="submit" name="op" value="stop">{{Stop}}</button>
+ <button type="submit" name="op" value="cancel" onclick="return confirm('{{js:Cancel the ticked downloads?}}')">{{Cancel}}</button>
+ <select onchange="bulkSelect(this)" aria-label="{{Priority}}">
+  <option value="">{{Priority…}}</option>
+  <option value="priolow">{{Low}}</option>
+  <option value="prionormal">{{Normal}}</option>
+  <option value="priohigh">{{High}}</option>
+  <option value="prioauto">{{Auto}}</option>
+ </select>
+ <select onchange="bulkSelect(this)" aria-label="{{Category}}">
+  <option value="">{{Category…}}</option>
+  [TransferCategoryOptions]
+ </select>
+ <button type="button" onclick="ajaxPost({w:'transfer',op:'clearcompleted'})">{{Clear Completed}}</button>
+ <button type="button" onclick="location.href='?w=addlink'">{{Add Links…}}</button>
+ <span id="ui-transfer"></span>
+</div>
+<div data-live="downloads">
+<table class="data-table" data-filter="downloads">
+ <thead>
+  <tr>
+   <th class="chk" [AdminHidden]></th>
+   <th class="left">{{File Name}}</th>
+   <th>{{Size}}</th>
+   <th class="opt">{{Completed}}</th>
+   <th>{{Progress}}</th>
+   <th>{{Speed}}</th>
+   <th class="opt">{{Remaining}}</th>
+   <th class="opt">{{Sources}}</th>
+   <th class="opt">{{Priority}}</th>
+   <th class="opt">{{Confidence}}</th>
+   <th class="opt">{{Network}}</th>
+  </tr>
+ </thead>
+ <tbody>
+<--TMPL_TRANSFER_DOWN_HEADER_END-->
+
+<--TMPL_TRANSFER_DOWN_FOOTER-->
+ </tbody>
+</table>
+</div>
+</form>
+<br>
+<--TMPL_TRANSFER_DOWN_FOOTER_END-->
+
+
+<--TMPL_TRANSFER_DOWN_LINE-->
+<tr data-cat="[DownloadCat]" data-cat-text="[DownloadCatText]" data-hash="[DownloadFileHash]" data-status="[DownloadStatusKey]" data-status-text="[DownloadStatusText]" data-type="[DownloadFileType]" oncontextmenu="downmenu(event,'[DownloadFileHash]','[DownloadStatusKey]')">
+ <td class="chk" [AdminHidden]><input type="checkbox" name="file" value="[DownloadFileHash]"></td>
+ <td class="left">
+  <span class="icon icon-[DownloadStatus]" style="vertical-align:middle" title="[DownloadStatusTitle]"></span>
+  &nbsp;
+  <span class="icon icon-filetype_[DownloadFileType]" style="vertical-align:middle"></span>
+  <span class="icon icon-rating_[DownloadFake]" style="vertical-align:middle" title="[DownloadFakeTitle]"></span>
+  <span class="icon icon-is_[DownloadCommentIcon]" style="vertical-align:middle" title="[DownloadRatingTitle]"></span>
+  <span class="icon icon-rating_[DownloadRating]" style="vertical-align:middle" title="[DownloadRatingTitle]"></span>
+  &nbsp;[DownloadFileName]
+ </td>
+ <td class="right" data-v="[DownloadSizeV]">[DownloadFileSize]</td>
+ <td class="right opt" data-v="[DownloadCompletedV]">[DownloadCompleted]</td>
+ <td class="center">
+  <div class="progress-bar">
+   <div class="progress-fill" style="width:[DownloadPercent]%"></div>
+   <div class="progress-text">[DownloadPercent]%</div>
+  </div>
+ </td>
+ <td class="right" data-v="[DownloadSpeedV]">[DownloadSpeed]</td>
+ <td class="right opt" data-v="[DownloadRemainingV]">[DownloadRemaining]</td>
+ <td class="center opt">[DownloadSources]</td>
+ <td class="center opt" data-v="[DownloadPriorityV]">[DownloadPriority]</td>
+ <td class="center opt confidence-[DownloadConfidenceKey]" title="[DownloadConfidenceTitle]">[DownloadConfidence]</td>
+ <td class="center opt">[DownloadNetwork]</td>
+</tr>
+<--TMPL_TRANSFER_DOWN_LINE_END-->
+
+
+<--TMPL_TRANSFER_UP_HEADER-->
+<div class="section-header">
+ <span class="icon icon-arrow_up" style="vertical-align:middle"></span>&nbsp;
+ <b>{{Uploads}}</b>
+</div>
+<div data-live="uploads">
+<table class="data-table">
+ <thead>
+  <tr>
+   <th class="left">{{User Name}}</th>
+   <th class="opt">{{Client}}</th>
+   <th class="left">{{File Name}}</th>
+   <th class="opt">{{Transferred}}</th>
+   <th>{{Speed}}</th>
+  </tr>
+ </thead>
+ <tbody>
+<--TMPL_TRANSFER_UP_HEADER_END-->
+
+
+<--TMPL_TRANSFER_UP_FOOTER-->
+ </tbody>
+ <tfoot>
+  <tr>
+   <td class="left" colspan="3">{{Total}}</td>
+   <td class="center opt">[TotalUpTransferred]</td>
+   <td class="center">[TotalUpSpeed]</td>
+  </tr>
+ </tfoot>
+</table>
+</div>
+<--TMPL_TRANSFER_UP_FOOTER_END-->
+
+
+<--TMPL_TRANSFER_UP_LINE-->
+<tr class="ul-[ClientState]">
+ <td class="left">
+  <span class="icon icon-t_[ClientState]" style="vertical-align:middle"></span>
+  &nbsp;
+  <span class="icon icon-ct_[ClientSoft]" style="vertical-align:middle"></span>
+  &nbsp;
+  <span class="icon icon-is_[ClientExtra]" style="vertical-align:middle"></span>
+  &nbsp;[1]
+ </td>
+ <td class="center opt">[ClientSoftV]</td>
+ <td class="left">[2]</td>
+ <td class="right opt" data-v="[UpTransferredV]">[3]</td>
+ <td class="right" data-v="[UpSpeedV]">[4]</td>
+</tr>
+<--TMPL_TRANSFER_UP_LINE_END-->
+
+
+<-- Upload queue sections (placeholders — not yet populated by WebServer.cpp) -->
+
+<--TMPL_TRANSFER_UP_QUEUE_SHOW-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_SHOW_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_FRIEND_SHOW-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_FRIEND_SHOW_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_BANNED_SHOW-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_BANNED_SHOW_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_LINE-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_LINE_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_BANNED_LINE-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_BANNED_LINE_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_FRIEND_LINE-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_FRIEND_LINE_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_CREDIT_LINE-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_CREDIT_LINE_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_HIDE-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_HIDE_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_BANNED_HIDE-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_BANNED_HIDE_END-->
+
+<--TMPL_TRANSFER_UP_QUEUE_FRIEND_HIDE-->
+&nbsp;
+<--TMPL_TRANSFER_UP_QUEUE_FRIEND_HIDE_END-->
+
+
+<-- ################################################################# -->
+<-- ########################## USENET ############################### -->
+<-- ################################################################# -->
+
+<--TMPL_USENET-->
+<div class="section-header">
+ <span class="icon icon-h_usenet" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; {{Usenet}}
+</div>
+<div class="un-toolbar">
+ <a class="un-btn admin-only" href="#" onclick="unAddPanel(true);return false;"><span class="icon icon-l_add"></span>{{Add NZB…}}</a>
+ <span class="un-toolsep admin-only"></span>
+ <a class="un-btn admin-only needs-sel" href="#" onclick="unAct('pause');return false;"><span class="icon icon-l_pause"></span>{{Pause}}</a>
+ <a class="un-btn admin-only needs-sel" href="#" onclick="unAct('resume');return false;"><span class="icon icon-l_resume"></span>{{Resume}}</a>
+ <a class="un-btn admin-only needs-sel" href="#" onclick="unRemove(false);return false;"><span class="icon icon-l_remove"></span>{{Remove}}</a>
+ <a class="un-btn admin-only disabled" id="un-clearbtn" href="#" onclick="unClearCompleted();return false;"><span class="icon icon-m_clearcompleted"></span>{{Clear Completed}}</a>
+ <span class="un-toolsep admin-only"></span>
+ <a class="un-btn admin-only" id="un-enginebtn" href="#" onclick="unEngineToggle();return false;"><span class="icon icon-l_pause"></span><span class="un-enginetext">{{Pause All}}</span></a>
+ <div class="un-cattabs">[UsenetCategoryTabs]</div>
+</div>
+<div id="un-notice" class="un-notice" hidden></div>
+<div id="un-addpanel" class="un-panel" hidden>
+ <table>
+  <tr><td>{{NZB files:}}</td><td><input type="file" id="un-files" accept=".nzb" multiple></td></tr>
+  <tr><td>{{NZB URLs:}}</td><td><textarea id="un-urls" placeholder="{{Paste one or more http(s) links to .nzb files here, one per line...}}"></textarea></td></tr>
+  <tr><td>{{Password:}}</td><td><input type="password" id="un-pw" autocomplete="off"></td></tr>
+  <tr><td>{{Category:}}</td><td>[CategoryPicker]
+   &nbsp; {{Priority:}} <select id="un-prio">[UsenetPriorityOptions]</select>
+   &nbsp; <label><input type="checkbox" id="un-paused"> {{Add paused}}</label></td></tr>
+  <tr><td></td><td><button type="button" onclick="unAddSubmit()">{{Add}}</button> <button type="button" onclick="unAddPanel(false)">{{Cancel}}</button></td></tr>
+ </table>
+</div>
+<div id="un-list">[UsenetList]</div>
+<div id="un-details" hidden></div>
+<div id="un-chooser" class="un-chooser" hidden></div>
+<script>
+var UN={token:'[StreamToken]',lang:'[WebLang]',admin:'[IsAdmin]'==='1',cat:[UsenetCat],sort:'[UsenetSort]',desc:'[UsenetDesc]',
+ cats:([UsenetCategoriesJson]).list,levels:([UsenetLevelsJson]).list,units:([UsenetUnitsJson]).list,maxUrls:[UsenetMaxUrls],
+ sel:{},open:{},cur:null,details:null,busy:false,again:false,tick:0,menuRow:null,menuId:null,menuFile:-1};
+var UN_SEP='<div class="menusep"></div>';
+
+function unSize(b){var u=UN.units,i=0;b=Number(b)||0;while(b>=1000&&i<4){b/=1024;i++;}return i?b.toFixed(2)+' '+u[i]:b+' '+u[0];}
+// "%1".."%9" in a translated sentence.
+function unFmt(s){var a=arguments;return String(s).replace(/%(\d)/g,function(m,i){return a[+i]==null?'':String(a[+i]);});}
+function unNotice(msg,err){var n=document.getElementById('un-notice');if(!msg){n.hidden=true;return;}n.textContent=msg;n.className='un-notice'+(err?' error':'');n.hidden=false;}
+function unForm(o){var p=[];Object.keys(o).forEach(function(k){[].concat(o[k]).forEach(function(v){p.push(k+'='+encodeURIComponent(v));});});return p.join('&');}
+function unErr(j){return (j&&j.error&&j.error.message)||'{{js:That did not work.}}';}
+function unPost(path,body,headers){
+ return fetch(path,{method:'POST',cache:'no-store',
+  headers:headers||{'Content-Type':'application/x-www-form-urlencoded'},body:body})
+  .then(function(r){return r.json().catch(function(){return {};}).then(function(j){j.status=r.status;return j;});})
+  .catch(function(){return {status:0,error:{message:'{{js:Could not reach the eMule core.}}'}};});
+}
+function unItem(id){var rows=document.querySelectorAll('#un-list tr.un-item');for(var i=0;i<rows.length;i++){if(rows[i].dataset.id===id)return rows[i];}return null;}
+
+// --- the list: selection, expanded rows and scroll position survive each poll
+function unRestore(){
+ var seen={};
+ document.querySelectorAll('#un-list tr.un-item').forEach(function(tr){
+  var id=tr.dataset.id,on=!!UN.sel[id];seen[id]=1;
+  tr.classList.toggle('un-selected',on);
+  var cb=tr.querySelector('.un-check');if(cb)cb.checked=on;
+  var ex=tr.querySelector('.un-expander');if(ex)ex.innerHTML=tr.dataset.files==='0'?'':(UN.open[id]?'&#9662;':'&#9656;');
+ });
+ document.querySelectorAll('#un-list tr.un-file').forEach(function(tr){tr.hidden=!UN.open[tr.dataset.id];});
+ Object.keys(UN.sel).forEach(function(id){if(!seen[id])delete UN.sel[id];});
+ var any=Object.keys(UN.sel).length>0;
+ document.querySelectorAll('.un-toolbar .needs-sel').forEach(function(b){b.classList.toggle('disabled',!any);});
+ var cb=document.getElementById('un-clearbtn');if(cb)cb.classList.toggle('disabled',!document.querySelector('#un-list tr.un-item[data-status="complete"]'));
+ unEngineSync();
+}
+// Pause All / Resume All follows the list fragment, which the server renders with the engine state.
+function unEngineSync(){
+ var s=document.getElementById('un-summary'),b=document.getElementById('un-enginebtn');if(!s||!b)return;
+ var p=s.dataset.enginePaused==='1';b.dataset.paused=p?'1':'0';
+ b.querySelector('.icon').className='icon '+(p?'icon-l_resume':'icon-l_pause');
+ b.querySelector('.un-enginetext').textContent=p?'{{js:Resume All}}':'{{js:Pause All}}';
+}
+function unEngineToggle(){
+ var b=document.getElementById('un-enginebtn');
+ unPost('usenet/action',unForm({op:b.dataset.paused==='1'?'engineresume':'enginepause'})).then(function(j){
+  if(j.status!==200)unNotice(unErr(j),true);
+  unRefresh();
+ });
+}
+function unRefresh(){
+ if(UN.busy){UN.again=true;return;}
+ UN.busy=true;
+ var url=UN.details?('?w=usenet&part=details&id='+encodeURIComponent(UN.details))
+                   :('?w=usenet&part=list&cat='+UN.cat+'&sort='+UN.sort+'&desc='+UN.desc);
+ var marker=UN.details?'usenet-details':'usenet-list',box=document.getElementById(UN.details?'un-details':'un-list');
+ fetch(url,{cache:'no-store'}).then(function(r){return r.text();}).then(function(html){
+  // A login page instead of a fragment: the session ran out.
+  if(html.indexOf(marker)<0){location.reload();return;}
+  var y=window.scrollY;box.innerHTML=html;if(!UN.details)unRestore();window.scrollTo(0,y);
+ }).catch(function(){}).then(function(){UN.busy=false;if(UN.again){UN.again=false;unRefresh();}});
+}
+setInterval(function(){
+ if(document.hidden||activeMenu)return;
+ UN.tick++;
+ // Details every second, like the Qt dialog; the queue every two.
+ if(UN.details||UN.tick%2===0)unRefresh();
+},1000);
+
+function unSelect(e,id){
+ if(e.ctrlKey||e.metaKey){if(UN.sel[id])delete UN.sel[id];else UN.sel[id]=1;}
+ else{UN.sel={};UN.sel[id]=1;}
+ UN.cur=id;
+}
+var unList=document.getElementById('un-list');
+unList.addEventListener('click',function(e){
+ var a=e.target.closest('a[data-sort]');
+ if(a){e.preventDefault();var c=a.dataset.sort;if(UN.sort===c)UN.desc=UN.desc==='1'?'0':'1';else{UN.sort=c;UN.desc='0';}unRefresh();return;}
+ var tr=e.target.closest('tr.un-item,tr.un-file');if(!tr)return;
+ var id=tr.dataset.id;
+ if(e.target.classList.contains('un-expander')){if(UN.open[id])delete UN.open[id];else UN.open[id]=1;}
+ else if(e.target.classList.contains('un-check')){if(e.target.checked)UN.sel[id]=1;else delete UN.sel[id];UN.cur=id;}
+ else unSelect(e,id);
+ unRestore();
+});
+unList.addEventListener('dblclick',function(e){var tr=e.target.closest('tr.un-item,tr.un-file');if(tr)unActivate(tr);});
+unList.addEventListener('contextmenu',function(e){
+ var tr=e.target.closest('tr.un-item,tr.un-file');
+ if(tr){var id=tr.dataset.id;if(!UN.sel[id]){UN.sel={};UN.sel[id]=1;}UN.cur=id;unRestore();unMenu(e,tr);return;}
+ if(!UN.admin)return;
+ var m=document.getElementById('usenetmenu');m.innerHTML=unAddEntries()+UN_SEP+unMi('m_clearcompleted','{{js:Clear Completed}}','unClearCompleted()');showMenu(e,m);
+});
+
+// --- double-click: a finished release opens, a file opens, anything else expands
+function unActivate(tr){
+ var id=tr.dataset.id;
+ if(tr.classList.contains('un-file')){if(tr.dataset.final==='1')unOpenFile(tr);else unShowDetails(id);return;}
+ if(tr.dataset.status==='complete'){unOpenPayload(tr);return;}
+ if(UN.open[id])delete UN.open[id];else UN.open[id]=1;
+ unRestore();
+}
+function unIncoming(rel,play){
+ // The incoming pages have no session, so they are told the language.
+ var q='token='+encodeURIComponent(UN.token)+'&lang='+encodeURIComponent(UN.lang);
+ if(!rel)return 'api/v1/incoming?'+q;
+ return play==='1'?'api/v1/incoming?'+q+'&play='+encodeURIComponent(rel)
+                  :'api/v1/incoming/download?'+q+'&file='+encodeURIComponent(rel);
+}
+function unNothingYet(el){unNotice(unFmt('{{js:Nothing has completed yet for "%1".}}',el.dataset.name||'{{js:this download}}'),true);}
+function unOpenPayload(el){if(el.dataset.payload!=='1'){unNothingYet(el);return;}window.open(unIncoming(el.dataset.open,el.dataset.play),'_blank');}
+function unOpenFile(el){
+ // A file outside the incoming folder has no browse address; the listing is the fallback.
+ if(el.dataset.open){window.open(unIncoming(el.dataset.open,el.dataset.play),'_blank');return;}
+ if(el.dataset.final==='1')window.open(unIncoming('',''),'_blank');else unShowDetails(el.dataset.id);
+}
+function unOpenFolder(el){
+ if(!el||el.dataset.payload!=='1'){if(el)unNothingYet(el);return;}
+ var rel=el.dataset.open||'',cut=rel.lastIndexOf('/');
+ window.open(unIncoming('','')+(cut>0?'&path='+encodeURIComponent(rel.substring(0,cut)):''),'_blank');
+}
+
+// --- preview, with the archive-entry chooser
+function unPreviewTarget(tr){
+ if(!tr)return {file:-1,note:''};
+ if(tr.classList.contains('un-file'))return {file:tr.dataset.preview==='1'?Number(tr.dataset.index):-1,note:tr.dataset.note};
+ return {file:Number(tr.dataset.previewFile),note:tr.dataset.previewNote};
+}
+function unStreamUrl(id,file,entry){return 'api/v1/usenet/'+encodeURIComponent(id)+'/'+file+'/preview?token='+encodeURIComponent(UN.token)+(entry>=0?'&entry='+entry:'');}
+function unPreview(id,file,note){
+ if(file<0){unNotice(note||'{{js:Nothing here can be previewed yet.}}',true);return;}
+ // Opened inside the click, or a popup blocker eats it once the listing returns.
+ var win=window.open('about:blank','_blank'),started=Date.now();
+ (function poll(){
+  fetch('usenet/entries?id='+encodeURIComponent(id)+'&file='+file,{cache:'no-store'})
+  .then(function(r){return r.json();}).then(function(j){
+   var entries=j.entries||[],playable=entries.filter(function(x){return x.playable;});
+   if(j.status===3){if(win)win.close();unNotice(j.note||'{{js:This archive cannot be previewed.}}',true);return;}
+   if(j.status===1&&playable.length<2&&Date.now()-started<60000){setTimeout(poll,500);return;}
+   if(playable.length<=1){if(win)win.location=unStreamUrl(id,file,playable.length?playable[0].entry:-1);return;}
+   if(win)win.close();
+   unChooser(id,file,entries,j.status===1);
+  }).catch(function(){if(win)win.location=unStreamUrl(id,file,-1);});
+ })();
+}
+function unChooser(id,file,entries,scanning){
+ var h='<div class="section-header">'+esc('{{js:Preview File}}')+(scanning?' '+esc('{{js:(still scanning)}}'):'')+'</div>'
+  +'<table class="data-table"><thead><tr><th class="left">'+esc('{{js:Name}}')+'</th><th>'+esc('{{js:Size}}')+'</th><th class="left">'+esc('{{js:Status}}')+'</th><th></th></tr></thead><tbody>';
+ entries.forEach(function(x){
+  h+='<tr><td class="left">'+esc(x.name)+'</td><td class="right">'+esc(unSize(x.size))+'</td><td class="left">'+esc(x.playable?'{{js:Playable}}':x.note)+'</td><td>'
+   +(x.playable?'<a href="'+esc(unStreamUrl(id,file,x.entry))+'" target="_blank" onclick="unCloseChooser()">'+esc('{{js:Preview}}')+'</a>':'')+'</td></tr>';
+ });
+ h+='</tbody></table><div style="text-align:right;padding-top:6px">'
+  +(scanning?'<button type="button" id="un-keepscan">'+esc('{{js:Keep Scanning}}')+'</button> ':'')
+  +'<button type="button" onclick="unCloseChooser()">'+esc('{{js:Cancel}}')+'</button></div>';
+ var box=document.getElementById('un-chooser');box.innerHTML=h;box.hidden=false;
+ var k=document.getElementById('un-keepscan');if(k)k.onclick=function(){unCloseChooser();unPreview(id,file);};
+}
+function unCloseChooser(){document.getElementById('un-chooser').hidden=true;}
+
+// --- context menus, mirroring the Qt window's. Labels are plain text.
+function unMi(icon,label,js,bold){return '<a class="menuitems" href="#" onclick="hideMenu();'+js+';return false;">'+ic(icon)+(bold?'<b>'+esc(label)+'</b>':esc(label))+'</a>';}
+function unMiOff(icon,label,title){return '<span class="menuitems" style="opacity:.5;cursor:default" title="'+esc(title||'')+'">'+ic(icon)+esc(label)+'</span>';}
+function unAddEntries(){return unMi('l_add','{{js:Add NZB…}}','unAddPanel(true)')+unMi('l_ed2klink','{{js:Add NZB from URL…}}','unAddPanel(true,true)');}
+function unMenu(e,tr){
+ var id=tr.dataset.id,item=unItem(id),ids=Object.keys(UN.sel),one=ids.length===1,isFile=tr.classList.contains('un-file'),h='';
+ if(UN.admin){
+  h+=unAddEntries()+UN_SEP+unMi('l_pause','{{js:Pause}}',"unAct('pause')")+unMi('l_resume','{{js:Resume}}',"unAct('resume')")+UN_SEP;
+  UN.levels.forEach(function(l){h+=unMi(l.p>0?'high':l.p<0?'low':'l_none',unFmt('{{js:Priority: %1}}',l.n),"unAct('priority',"+l.p+")");});
+  if(UN.cats.length>1){h+=UN_SEP;UN.cats.forEach(function(c,i){h+=unMi('l_category',unFmt('{{js:Category: %1}}',c),"unAct('category',"+i+")");});}
+  h+=UN_SEP+(one?unMi('l_options','{{js:Set Password…}}','unPassword()'):unMiOff('l_options','{{js:Set Password…}}'))+UN_SEP;
+  h+=unMi('l_search','{{js:Check Availability}}',"unAct('check')");
+ }
+ var t=unPreviewTarget(isFile?tr:item);
+ UN.menuId=id;UN.menuFile=t.file;
+ h+=t.file>=0?unMi('filetype_video','{{js:Preview}}','unPreview(UN.menuId,UN.menuFile)'):unMiOff('filetype_video','{{js:Preview}}',t.note||'{{js:Nothing here can be previewed yet.}}');
+ if(isFile&&tr.dataset.archive==='1')h+=contentsItem('archive','usenet',id,tr.dataset.index);
+ UN.menuRow=isFile?tr:item;
+ var openable=isFile?tr.dataset.final==='1':(item&&item.dataset.status==='complete'&&item.dataset.payload==='1');
+ h+=openable&&one?unMi('filetype_other','{{js:Open File}}',isFile?'unOpenFile(UN.menuRow)':'unOpenPayload(UN.menuRow)',true):unMiOff('filetype_other','{{js:Open File}}');
+ h+=unMi('l_shared','{{js:Open Folder}}','unOpenFolder(unItem(UN.menuId))');
+ h+=unMi('l_info','{{js:Details…}}','unShowDetails(UN.menuId)');
+ if(UN.admin)h+=UN_SEP+unMi('l_remove','{{js:Remove}}','unRemove(false)')+unMi('l_cancel','{{js:Remove and Delete Files}}','unRemove(true)')+UN_SEP+unMi('m_clearcompleted','{{js:Clear Completed}}','unClearCompleted()');
+ var m=document.getElementById('usenetmenu');m.innerHTML=h;showMenu(e,m);
+}
+document.querySelectorAll('.un-cattab').forEach(function(a){
+ a.addEventListener('click',function(e){
+  e.preventDefault();UN.cat=Number(a.dataset.cat);
+  document.querySelectorAll('.un-cattab').forEach(function(b){b.classList.toggle('active',b===a);});
+  unRefresh();
+ });
+ a.addEventListener('contextmenu',function(e){
+  if(!UN.admin)return;
+  var c=Number(a.dataset.cat),m=document.getElementById('usenetmenu');
+  m.innerHTML=unMi('l_pause','{{js:Pause}}',"unCatAct('pause',"+c+")")+unMi('l_resume','{{js:Resume}}',"unCatAct('resume',"+c+")")+unMi('l_cancel','{{js:Cancel}}',"unCatAct('cancel',"+c+")");
+  showMenu(e,m);
+ });
+});
+
+// --- actions
+function unAct(op,v,ids){
+ ids=ids||Object.keys(UN.sel);if(!ids.length)return;
+ unPost('usenet/action',unForm({op:op,id:ids,v:v==null?'':v})).then(function(j){
+  if(j.status!==200)unNotice(unErr(j),true);else unNotice(j.message||'',!!j.message);
+  unRefresh();
+ });
+}
+function unCatAct(op,c){
+ // It deletes every article already fetched for those releases, and there is no undo.
+ if(op==='cancel'&&!confirm(unFmt('{{js:Remove every Usenet download in "%1" and delete its files?}}',c===0?'{{js:All}}':UN.cats[c])))return;
+ unPost('usenet/action',unForm({op:'cat'+op,v:c})).then(function(j){
+  if(j.status!==200)unNotice(unFmt('{{js:Could not apply that to the category: %1}}',unErr(j)),true);
+  unRefresh();
+ });
+}
+function unRemove(del){
+ var n=Object.keys(UN.sel).length;if(!n)return;
+ if(del&&!confirm(unFmt('{{js:Remove %1 download(s) and delete the files already fetched?}}',n)))return;
+ unAct(del?'removedelete':'remove');
+}
+// Every Complete release, whatever is selected; files stay in incoming.
+function unClearCompleted(){
+ unPost('usenet/action',unForm({op:'clearcompleted'})).then(function(j){
+  if(j.status!==200)unNotice(unErr(j),true);
+  unRefresh();
+ });
+}
+function unPassword(){
+ var id=Object.keys(UN.sel)[0],tr=unItem(id);if(!tr)return;
+ // Never pre-filled: the core does not send the stored value.
+ var pw=prompt(unFmt('{{js:Archive password for "%1":}}',tr.dataset.name),'');if(pw===null)return;
+ if(pw===''&&tr.dataset.haspw==='1'&&!confirm('{{js:Remove the stored password for this download?}}'))return;
+ unAct('password',pw,[id]);
+}
+
+// --- Add NZB: files and links, with the same options the Qt dialogs ask for
+function unAddPanel(show,urlFirst){var p=document.getElementById('un-addpanel');p.hidden=!show;if(show)document.getElementById(urlFirst?'un-urls':'un-files').focus();}
+function unAddOne(job,force){
+ var cat=document.querySelector('#un-addpanel [name=cat]').value;
+ var o={category:cat,priority:document.getElementById('un-prio').value,
+        paused:document.getElementById('un-paused').checked?'1':'0'};
+ var pw=document.getElementById('un-pw').value;
+ if(force)o.force='1';
+ if(cat==='-1')o.newcat=document.querySelector('#un-addpanel [name=newcat]').value;
+ if(job.url){o.url=job.url;o.password=pw;return unPost('usenet/add',unForm(o));}
+ // The body is the .nzb, so the passphrase rides a header rather than the URL.
+ o.name=job.file.name;
+ return unPost('usenet/add?'+unForm(o),job.file,{'Content-Type':'application/x-nzb','X-Nzb-Password':encodeURIComponent(pw)});
+}
+function unAddSubmit(){
+ var files=Array.prototype.slice.call(document.getElementById('un-files').files||[]);
+ var urls=document.getElementById('un-urls').value.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);
+ if(!files.length&&!urls.length){unNotice('{{js:Choose .nzb files or paste links first.}}',true);return;}
+ var newCat=document.querySelector('#un-addpanel [name=newcat]');
+ if(!newCat.reportValidity())return;
+ if(urls.length>UN.maxUrls){unNotice(unFmt('{{js:Please add at most %1 links at a time.}}',UN.maxUrls),true);return;}
+ var jobs=files.map(function(f){return {file:f,label:f.name};}).concat(urls.map(function(u){return {url:u,label:u};}));
+ var added=0,failed=[],again=[],chain=Promise.resolve();
+ unNotice(unFmt('{{js:Adding %1 NZB(s)…}}',jobs.length));
+ jobs.forEach(function(job){chain=chain.then(function(){return unAddOne(job,false).then(function(j){
+  if(j.status===200)added++;else if(j.outcome===4)again.push(job);else failed.push(job.label+': '+unErr(j));
+ });});});
+ chain.then(function(){
+  // "Already downloaded" is a question, not a failure.
+  if(!again.length||!confirm(unFmt('{{js:You have already downloaded %1 of these. Download them again?}}',again.length)+'\n\n'+again.map(function(x){return x.label;}).join('\n')))return;
+  var more=Promise.resolve();
+  again.forEach(function(job){more=more.then(function(){return unAddOne(job,true).then(function(j){
+   if(j.status===200)added++;else failed.push(job.label+': '+unErr(j));
+  });});});
+  return more;
+ }).then(function(){
+  // the tabs and menus learn of the new category
+  if(added&&!failed.length&&!newCat.hidden){['un-files','un-urls','un-pw'].forEach(function(i){document.getElementById(i).value='';});location.reload();return;}
+  var msg=added?unFmt('{{js:Queued %1 NZB(s).}}',added):'';
+  if(failed.length)msg+=(added?' ':'')+unFmt('{{js:These could not be added: %1}}',failed.join('; '));
+  unNotice(msg,failed.length>0);
+  if(added){unAddPanel(false);document.getElementById('un-files').value='';document.getElementById('un-urls').value='';document.getElementById('un-pw').value='';}
+  unRefresh();
+ });
+}
+
+// --- details
+function unShowDetails(id){UN.details=id;document.getElementById('un-list').hidden=true;document.getElementById('un-details').hidden=false;unCloseChooser();unRefresh();}
+function unCloseDetails(){UN.details=null;document.getElementById('un-details').hidden=true;document.getElementById('un-list').hidden=false;unRefresh();}
+document.getElementById('un-details').addEventListener('dblclick',function(e){var tr=e.target.closest('tr.un-dfile');if(tr)unOpenFile(tr);});
+
+// Enter mirrors the double-click, Alt+Enter opens Details.
+document.addEventListener('keydown',function(e){
+ if(e.key!=='Enter'||UN.details||!UN.cur||/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName))return;
+ var tr=unItem(UN.cur);if(!tr)return;
+ e.preventDefault();
+ if(e.altKey)unShowDetails(UN.cur);else unActivate(tr);
+});
+if(!UN.admin)document.querySelectorAll('.admin-only').forEach(function(x){x.hidden=true;});
+unRestore();
+</script>
+<--TMPL_USENET_END-->
+
+
+<--TMPL_USENET_UNAVAILABLE-->
+<div class="section-header">
+ <span class="icon icon-h_usenet" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; {{Usenet}}
+</div>
+<div class="message">{{Usenet engine unavailable}}</div>
+<--TMPL_USENET_UNAVAILABLE_END-->
+
+
+<--TMPL_USENET_LIST-->
+<!--usenet-list-->
+<table class="data-table un-table">
+ <thead>
+  <tr>
+   <th style="width:18px"></th>
+   <th class="left"><a href="#" data-sort="name">{{Name}}[SortMark_name]</a></th>
+   <th><a href="#" data-sort="size">{{Size}}[SortMark_size]</a></th>
+   <th><a href="#" data-sort="progress">{{Progress}}[SortMark_progress]</a></th>
+   <th class="left"><a href="#" data-sort="status">{{Status}}[SortMark_status]</a></th>
+   <th><a href="#" data-sort="speed">{{Speed}}[SortMark_speed]</a></th>
+   <th><a href="#" data-sort="remaining">{{Remaining}}[SortMark_remaining]</a></th>
+   <th><a href="#" data-sort="priority">{{Priority}}[SortMark_priority]</a></th>
+   <th><a href="#" data-sort="health">{{Health}}[SortMark_health]</a></th>
+   <th><a href="#" data-sort="category">{{Category}}[SortMark_category]</a></th>
+  </tr>
+ </thead>
+ <tbody>
+[UsenetRows]
+[UsenetEmptyRow]
+ </tbody>
+</table>
+<div class="un-summary" id="un-summary" data-engine-paused="[UsenetEnginePaused]" title="[UsenetSummaryTitle]">[UsenetSummary]</div>
+<--TMPL_USENET_LIST_END-->
+
+
+<--TMPL_USENET_LINE-->
+<tr class="un-item [UsenetRowClass]" data-id="[UsenetId]" data-name="[UsenetName]" data-status="[UsenetStatusKey]" data-files="[UsenetFileCount]" data-preview-file="[UsenetPreviewFile]" data-preview-note="[UsenetPreviewNote]" data-open="[UsenetOpen]" data-play="[UsenetOpenPlay]" data-payload="[UsenetHasPayload]" data-haspw="[UsenetHasPassword]">
+ <td class="center"><input type="checkbox" class="un-check"></td>
+ <td class="left" title="[UsenetNameTitle]"><span class="un-expander"></span><span class="icon icon-[UsenetStatusIcon]" style="vertical-align:middle"></span>&nbsp;[UsenetLock][UsenetName]</td>
+ <td class="right">[UsenetSize]</td>
+ <td class="center">
+  <div class="progress-bar">
+   <div class="progress-fill" style="width:[UsenetPercent]%"></div>
+   <div class="progress-text">[UsenetPercent]%</div>
+  </div>
+ </td>
+ <td class="left">[UsenetStatus]</td>
+ <td class="right">[UsenetSpeed]</td>
+ <td class="right">[UsenetRemaining]</td>
+ <td class="center">[UsenetPriority]</td>
+ <td class="center" title="[UsenetHealthTitle]">[UsenetHealth]</td>
+ <td class="center">[UsenetCategory]</td>
+</tr>
+[UsenetFiles]
+<--TMPL_USENET_LINE_END-->
+
+
+<--TMPL_USENET_FILE_LINE-->
+<tr class="un-file [UsenetFileClass]" data-id="[UsenetId]" data-index="[UsenetFileIndex]" data-preview="[UsenetFilePreview]" data-archive="[UsenetFileArchive]" data-note="[UsenetFileNote]" data-open="[UsenetFileOpen]" data-play="[UsenetFilePlay]" data-final="[UsenetFileHasFinal]" hidden>
+ <td></td>
+ <td class="left un-fname" title="[UsenetFileTitle]"><span class="icon icon-filetype_[UsenetFileType]" style="vertical-align:middle"></span>&nbsp;[UsenetFileName]</td>
+ <td class="right">[UsenetFileSize]</td>
+ <td class="center">[UsenetFilePercent]%</td>
+ <td class="left">[UsenetFileStatus]</td>
+ <td colspan="5"></td>
+</tr>
+<--TMPL_USENET_FILE_LINE_END-->
+
+
+<--TMPL_USENET_DETAILS-->
+<div class="usenet-details">
+<div class="un-toolbar">
+ <a class="un-btn" href="#" onclick="unCloseDetails();return false;"><span class="icon icon-l_close"></span>{{Back to the queue}}</a>
+ <a class="un-btn" href="#" data-open="[UsenetOpen]" data-payload="[UsenetHasPayload]" data-name="[UsenetName]" onclick="unOpenFolder(this);return false;"><span class="icon icon-l_shared"></span>{{Open Folder}}</a>
+</div>
+<div class="un-details-title">[UsenetName]</div>
+<div class="un-details-grid">
+ <span class="k">{{Total Size:}}</span><span>[UsenetSize]</span><span class="k">{{Poster:}}</span><span>[UsenetPoster]</span>
+ <span class="k">{{Date:}}</span><span>[UsenetDate]</span><span class="k">{{Articles:}}</span><span>[UsenetArticles]</span>
+ <span class="k">{{Status:}}</span><span>[UsenetStatus]</span><span class="k">{{Newsgroups:}}</span><span>[UsenetGroups]</span>
+ <span class="k">{{Health:}}</span><span title="[UsenetHealthTitle]">[UsenetHealth]</span><span class="k">{{Files:}}</span><span>[UsenetFileCount]</span>
+</div>
+<table class="data-table">
+ <thead>
+  <tr>
+   <th class="left">{{Name}}</th>
+   <th>{{Size}}</th>
+   <th>{{Progress}}</th>
+   <th>{{Articles}}</th>
+   <th>{{Missing}}</th>
+   <th class="left">{{Status}}</th>
+  </tr>
+ </thead>
+ <tbody>
+[UsenetDetailsFiles]
+ </tbody>
+</table>
+</div>
+<--TMPL_USENET_DETAILS_END-->
+
+
+<--TMPL_USENET_DETAILS_FILE_LINE-->
+<tr class="un-dfile [UsenetFileClass]" data-id="[UsenetId]" data-open="[UsenetFileOpen]" data-play="[UsenetFilePlay]" data-final="[UsenetFileHasFinal]">
+ <td class="left" title="[UsenetFileTitle]"><span class="icon icon-filetype_[UsenetFileType]" style="vertical-align:middle"></span>&nbsp;[UsenetFileName]</td>
+ <td class="right">[UsenetFileSize]</td>
+ <td class="center">[UsenetFilePercent]%</td>
+ <td class="center">[UsenetFileArticles]</td>
+ <td class="center">[UsenetFileMissing]</td>
+ <td class="left">[UsenetFileStatus]</td>
+</tr>
+<--TMPL_USENET_DETAILS_FILE_LINE_END-->
+
+
+<--TMPL_USENET_DETAILS_GONE-->
+<div class="usenet-details">
+<div class="un-toolbar">
+ <a class="un-btn" href="#" onclick="unCloseDetails();return false;"><span class="icon icon-l_close"></span>{{Back to the queue}}</a>
+</div>
+<div class="message">{{This download is no longer in the queue.}}</div>
+</div>
+<--TMPL_USENET_DETAILS_GONE_END-->
+
+
+<-- ################################################################# -->
+<-- ########################## TORRENTS ############################# -->
+<-- ################################################################# -->
+
+<--TMPL_TORRENTS-->
+<div class="section-header">
+ <span class="icon icon-h_torrent" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; <b>{{Torrents}}</b>
+</div>
+<div class="search-form">
+ <form action="./" method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="w" value="torrents">
+  <input type="hidden" name="op" value="add">
+  {{Magnet links, one per line:}}<br>
+  <textarea name="links" rows="3" cols="70"></textarea><br>
+  {{Torrent files:}} <input type="file" name="torrents" accept=".torrent" multiple><br>
+  <input type="checkbox" name="paused" value="1"> {{Add paused}}&nbsp;
+  <input type="submit" value="{{Add}}" [FormOff]>
+ </form>
+<div data-notice>[TorrentNotice]</div>
+</div>
+<script>STREAM_TOKEN='[StreamToken]';</script>
+<form action="./" method="POST" class="ajax bulk">
+ <input type="hidden" name="w" value="torrents">
+ <div data-live="torrents">
+ <p>[TorrentSummary]</p>
+ <table class="data-table" data-filter="torrents">
+  <thead>
+   <tr>
+    <th class="chk"><input type="checkbox" class="checkall" aria-label="{{All}}"></th>
+    <th class="left">{{Name}}</th>
+    <th class="opt">{{Size}}</th>
+    <th>{{Progress}}</th>
+    <th class="left">{{Status}}</th>
+    <th>{{Down}}</th>
+    <th class="opt">{{Up}}</th>
+    <th class="opt">{{Remaining}}</th>
+    <th class="opt">{{Seeds}}</th>
+    <th class="opt">{{Peers}}</th>
+    <th class="opt">{{Ratio}}</th>
+   </tr>
+  </thead>
+  <tbody>[TorrentLines]</tbody>
+ </table>
+ </div>
+ <br>
+ <button type="submit" name="op" value="resume" [FormOff]>{{Resume}}</button>
+ <button type="submit" name="op" value="pause" [FormOff]>{{Pause}}</button>
+ <button type="submit" name="op" value="recheck" [FormOff]>{{Recheck}}</button>
+ <button type="submit" name="op" value="remove" [FormOff]>{{Remove}}</button>
+ <button type="submit" name="op" value="delete" [FormOff] onclick="return confirm('{{js:Remove the ticked torrents and delete their files?}}')">{{Remove and delete files}}</button>
+</form>
+<div data-live="torrent-files">[TorrentFiles]</div>
+<--TMPL_TORRENTS_END-->
+
+
+<--TMPL_TORRENT_FILES-->
+<br>
+<p><b>{{Files:}}</b> [TorrentName] &nbsp; <a href="?w=torrents">{{Close}}</a></p>
+<table class="data-table">
+ <thead>
+  <tr>
+   <th class="left">{{Name}}</th>
+   <th>{{Size}}</th>
+   <th>{{Progress}}</th>
+   <th>{{Priority}}</th>
+   <th title="{{Share of the file's pieces that connected peers have}}">{{Availability}}</th>
+   <th></th>
+  </tr>
+ </thead>
+ <tbody>
+[TorrentFileLines]
+ </tbody>
+</table>
+<--TMPL_TORRENT_FILES_END-->
+
+
+<--TMPL_TORRENT_FILE_LINE-->
+<tr class="[TorrentFileClass]">
+ <td class="left" title="[TorrentFileTitle]"><span class="icon icon-filetype_[TorrentFileType]" style="vertical-align:middle"></span>&nbsp;[TorrentFileName]</td>
+ <td class="right">[TorrentFileSize]</td>
+ <td class="center">
+  <div class="progress-bar">
+   <div class="progress-fill" style="width:[TorrentFilePercent]%"></div>
+   <div class="progress-text">[TorrentFilePercent]%</div>
+  </div>
+ </td>
+ <td class="center">[TorrentFilePriority]</td>
+ <td class="center">[TorrentFileAvailability]</td>
+ <td class="center"><a href="[TorrentFilePreviewUrl]" target="_blank" title="{{Open in the browser, or copy the link into a media player}}" [TorrentFilePreviewOff]>{{Preview}}</a> <a href="#" data-kind="torrent" data-id="[TorrentId]" data-file="[TorrentFileIndex]" onclick="return showContents(this)" [TorrentFileContentsOff]>{{Contents}}</a></td>
+</tr>
+<--TMPL_TORRENT_FILE_LINE_END-->
+
+
+<--TMPL_TORRENT_LINE-->
+<tr data-group="[TorrentGroup]" data-status="[TorrentStatusKey]" data-status-text="[TorrentStatusName]">
+ <td class="center"><input type="checkbox" name="ids" value="[TorrentId]"></td>
+ <td class="left" title="[TorrentTitle]"><button type="button" class="tree-toggle" aria-expanded="false" aria-label="{{Show or hide the files}}" title="{{Show or hide the files}}" [TorrentTreeOff]></button><a href="?w=torrents&amp;id=[TorrentIdUrl]">[TorrentName]</a></td>
+ <td class="right opt">[TorrentSize]</td>
+ <td class="center">
+  <div class="progress-bar">
+   <div class="progress-fill" style="width:[TorrentPercent]%"></div>
+   <div class="progress-text">[TorrentPercent]%</div>
+  </div>
+ </td>
+ <td class="left">[TorrentStatus]</td>
+ <td class="right">[TorrentDown]</td>
+ <td class="right opt">[TorrentUp]</td>
+ <td class="right opt">[TorrentRemaining]</td>
+ <td class="center opt">[TorrentSeeds]</td>
+ <td class="center opt">[TorrentPeers]</td>
+ <td class="center opt">[TorrentRatio]</td>
+</tr>
+<--TMPL_TORRENT_LINE_END-->
+
+
+<--TMPL_TORRENT_TREE_LINE-->
+<tr class="flt-skip tree-child [TorrentFileClass]" data-in="[TorrentId]" hidden>
+ <td></td>
+ <td class="left tree-name" title="[TorrentFileTitle]"><span class="icon icon-filetype_[TorrentFileType]" style="vertical-align:middle"></span>&nbsp;[TorrentFileName] &nbsp;<a href="[TorrentFilePreviewUrl]" target="_blank" title="{{Open in the browser, or copy the link into a media player}}" [TorrentFilePreviewOff]>{{Preview}}</a> <a href="#" data-kind="torrent" data-id="[TorrentId]" data-file="[TorrentFileIndex]" onclick="return showContents(this)" [TorrentFileContentsOff]>{{Contents}}</a></td>
+ <td class="right opt">[TorrentFileSize]</td>
+ <td class="center">
+  <div class="progress-bar">
+   <div class="progress-fill" style="width:[TorrentFilePercent]%"></div>
+   <div class="progress-text">[TorrentFilePercent]%</div>
+  </div>
+ </td>
+ <td class="left" title="{{Priority}}">[TorrentFilePriority]</td>
+ <td></td><td class="opt"></td><td class="opt"></td><td class="opt"></td><td class="opt"></td><td class="opt"></td>
+</tr>
+<--TMPL_TORRENT_TREE_LINE_END-->
+
+
+<--TMPL_TORRENTS_UNAVAILABLE-->
+<div class="section-header">
+ <span class="icon icon-h_torrent" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; <b>{{Torrents}}</b>
+</div>
+<div class="message">{{BitTorrent is off.}}</div>
+<--TMPL_TORRENTS_UNAVAILABLE_END-->
+
+
+<-- ################################################################# -->
+<-- ########################### HOSTER ############################## -->
+<-- ################################################################# -->
+
+<--TMPL_HOSTER-->
+<div class="section-header">
+ <span class="icon icon-h_hoster" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; <b>{{Hoster}}</b>
+</div>
+<div class="search-form">
+ <form action="./" method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="w" value="hoster">
+  <input type="hidden" name="op" value="add">
+  {{Hoster links, one per line:}}<br>
+  <textarea name="links" rows="3" cols="70"></textarea><br>
+  {{Link containers (DLC, RSDF, CCF):}} <input type="file" name="containers" accept=".dlc,.rsdf,.ccf" multiple><br>
+  {{Package:}} <input name="package" type="text" size="30">&nbsp;
+  <input type="submit" value="{{Add}}" [FormOff]>
+ </form>
+<div data-notice>[HosterNotice]</div>
+</div>
+<form action="./" method="POST" class="ajax bulk">
+ <input type="hidden" name="w" value="hoster">
+ <div data-live="hoster">
+ <p>[HosterSummary]</p>
+ <table class="data-table" data-filter="hosterpkg">
+  <thead>
+   <tr>
+    <th class="chk"><input type="checkbox" class="checkall" aria-label="{{All}}"></th>
+    <th class="left">{{Name}}</th>
+    <th class="left opt">{{Hoster}}</th>
+    <th class="opt">{{Size}}</th>
+    <th>{{Progress}}</th>
+    <th>{{Speed}}</th>
+    <th class="opt">{{Remaining}}</th>
+    <th class="left">{{Status}}</th>
+    <th class="left opt" title="{{Which queued download starts next. A link at Default follows its package.}}">{{Priority}}</th>
+   </tr>
+  </thead>
+  <tbody>[HosterLines]</tbody>
+ </table>
+ </div>
+ <br>
+ <button type="submit" name="op" value="resume" [FormOff]>{{Resume}}</button>
+ <button type="submit" name="op" value="pause" [FormOff]>{{Pause}}</button>
+ <button type="submit" name="op" value="retry" [FormOff]>{{Retry}}</button>
+ <button type="submit" name="op" value="remove" [FormOff]>{{Remove}}</button>
+ <button type="submit" name="op" value="delete" [FormOff] onclick="return confirm('{{js:Remove the ticked downloads and delete their files?}}')">{{Remove and delete files}}</button>
+ &nbsp;
+ <select name="prio" aria-label="{{Priority}}" [FormOff]>
+  <option value="3">{{Highest}}</option><option value="2">{{Higher}}</option><option value="1">{{High}}</option>
+  <option value="0" selected>{{Default}}</option>
+  <option value="-1">{{Low}}</option><option value="-2">{{Lower}}</option><option value="-3">{{Lowest}}</option>
+ </select>
+ <button type="submit" name="op" value="priority" [FormOff] title="{{A ticked package sets its own priority; its links at Default follow it}}">{{Set Priority}}</button>
+ &nbsp;
+ <input type="hidden" name="allowprivate" value="0">
+ <button type="submit" name="op" value="proxy" [FormOff] title="{{Others with a premium account fetch the file for you, paid with credits}}" onclick="return hosterProxy(this.form)">{{Enable Credit Proxy Download}}</button>
+ <button type="submit" name="op" value="proxystop" [FormOff] onclick="return confirm('{{js:The link is downloaded from the hoster again. What came through the proxies and is not verified is thrown away. Continue?}}')">{{Disable Credit Proxy Download}}</button>
+</form>
+<div data-live="hoster-proxies">[HosterProxies]</div>
+<div data-live="proxy-cache">[ProxyCache]</div>
+<script>
+function hosterProxy(f){
+ var rows=f.querySelectorAll('tbody input[type=checkbox]:checked'),priv=false;
+ rows.forEach(function(c){if(c.closest('tr').dataset.private==='1')priv=true;});
+ var q='{{js:The proxy learns the link and your address. What was downloaded so far and is not verified is thrown away. Continue?}}';
+ if(priv)q+='\n\n{{js:The link may carry your login or session.}}';
+ f.elements.allowprivate.value='0';
+ if(rows.length&&!confirm(q))return false;
+ f.elements.allowprivate.value=priv?'1':'0';
+ return true;
+}
+</script>
+<--TMPL_HOSTER_END-->
+
+
+<--TMPL_HOSTER_PROXIES-->
+<br>
+<p><b>{{Credit Proxies:}}</b> [ProxyItemName] &nbsp; <a href="?w=hoster">{{Close}}</a></p>
+<p>[ProxySummary]</p>
+<table class="data-table">
+ <thead>
+  <tr>
+   <th class="left">{{Credit Proxy}}</th>
+   <th class="left">{{Status}}</th>
+   <th>{{Pieces}}</th>
+   <th class="opt">{{Lowest price}}</th>
+   <th class="opt">{{Price}}</th>
+   <th>{{Paid}}</th>
+   <th class="opt" title="{{A piece of it was the same when fetched with your own account, or at a proxy of another network}}">{{Compared}}</th>
+  </tr>
+ </thead>
+ <tbody>[ProxyLines]</tbody>
+</table>
+<--TMPL_HOSTER_PROXIES_END-->
+
+
+<--TMPL_HOSTER_PROXY_LINE-->
+<tr>
+ <td class="left" title="[ProxyNodeTitle]">[ProxyNode]</td>
+ <td class="left" title="[ProxyNote]">[ProxyState]</td>
+ <td class="right">[ProxyPieces]</td>
+ <td class="right opt">[ProxyFloor]</td>
+ <td class="right opt">[ProxyPrice]</td>
+ <td class="right">[ProxyPaid]</td>
+ <td class="center opt">[ProxyCompared]</td>
+</tr>
+<--TMPL_HOSTER_PROXY_LINE_END-->
+
+
+<--TMPL_PROXY_CACHE-->
+<br>
+<div class="section-header"><b>{{Proxy cache}}</b></div>
+<form action="./" method="POST" class="ajax bulk">
+ <input type="hidden" name="w" value="hoster">
+ <p>[CacheSummary]</p>
+ <table class="data-table">
+  <thead>
+   <tr>
+    <th class="chk"><input type="checkbox" class="checkall" aria-label="{{All}}"></th>
+    <th class="left">{{Name}}</th>
+    <th class="left opt">{{Hoster}}</th>
+    <th class="opt">{{Size}}</th>
+    <th>{{Progress}}</th>
+    <th class="opt">{{Last use}}</th>
+    <th class="opt">{{Pinned until}}</th>
+    <th>{{Seeded}}</th>
+   </tr>
+  </thead>
+  <tbody>[CacheLines]</tbody>
+ </table>
+ <br>
+ <button type="submit" name="op" value="cacheseed" [FormOff]>{{Seed}}</button>
+ <button type="submit" name="op" value="cacheunseed" [FormOff]>{{Stop seeding}}</button>
+ <button type="submit" name="op" value="cacheremove" [FormOff] onclick="return confirm('{{js:Remove the ticked files from the proxy cache?}}')">{{Remove}}</button>
+</form>
+<--TMPL_PROXY_CACHE_END-->
+
+
+<--TMPL_PROXY_CACHE_LINE-->
+<tr>
+ <td class="center"><input type="checkbox" name="ids" value="[CacheId]"></td>
+ <td class="left">[CacheName]</td>
+ <td class="left opt">[CacheHost]</td>
+ <td class="right opt">[CacheSize]</td>
+ <td class="center">
+  <div class="progress-bar">
+   <div class="progress-fill" style="width:[CachePercent]%"></div>
+   <div class="progress-text">[CachePercent]%</div>
+  </div>
+ </td>
+ <td class="right opt">[CacheLastUse]</td>
+ <td class="right opt">[CachePinned]</td>
+ <td class="center">[CacheSeeded]</td>
+</tr>
+<--TMPL_PROXY_CACHE_LINE_END-->
+
+
+<--TMPL_HOSTER_LINE-->
+<tr class="[HosterRowClass]" data-in="[HosterIn]" data-status="[HosterStatusKey]" data-status-text="[HosterStatus]" data-private="[HosterPrivate]" [HosterRowHidden]>
+ <td class="center"><input type="checkbox" name="ids" value="[HosterId]"></td>
+ <td class="left tree-name" title="[HosterUrl]"><span class="icon icon-filetype_[HosterFileType]" style="vertical-align:middle"></span>&nbsp;[HosterName] <a href="?w=hoster&amp;id=[HosterId]" title="{{Credit Proxy Details}}" [HosterProxyOff]>({{Credit Proxies}})</a></td>
+ <td class="left opt">[HosterHost]</td>
+ <td class="right opt">[HosterSize]</td>
+ <td class="center">
+  <div class="progress-bar">
+   <div class="progress-fill" style="width:[HosterPercent]%"></div>
+   <div class="progress-text">[HosterPercent]%</div>
+  </div>
+ </td>
+ <td class="right">[HosterSpeed]</td>
+ <td class="right opt">[HosterRemaining]</td>
+ <td class="left" title="[HosterStatusTitle]">[HosterStatus] <i title="[HosterMarkTitle]">[HosterMark]</i></td>
+ <td class="left opt" title="[HosterPriorityTitle]">[HosterPriority]</td>
+</tr>
+<--TMPL_HOSTER_LINE_END-->
+
+
+<--TMPL_HOSTER_PACKAGE_LINE-->
+<tr class="tree-head" data-group="[HosterPackageId]" data-name="[HosterPackage]">
+ <td class="center"><input type="checkbox" class="tree-check" name="pkgs" value="[HosterPackageId]" aria-label="[HosterPackage]"></td>
+ <td class="left" title="[HosterPackage]"><button type="button" class="tree-toggle" aria-expanded="false" aria-label="{{Show or hide the files}}" title="{{Show or hide the files}}"></button><span class="icon icon-l_shared" style="vertical-align:middle"></span>&nbsp;[HosterPackage]</td>
+ <td class="left opt" title="[HosterHost]">[HosterHost]</td>
+ <td class="right opt">[HosterSize]</td>
+ <td class="center">
+  <div class="progress-bar">
+   <div class="progress-fill" style="width:[HosterPercent]%"></div>
+   <div class="progress-text">[HosterPercent]%</div>
+  </div>
+ </td>
+ <td class="right">[HosterSpeed]</td>
+ <td class="right opt">[HosterRemaining]</td>
+ <td class="left">[HosterStatus]</td>
+ <td class="left opt">[HosterPriority]</td>
+</tr>
+<--TMPL_HOSTER_PACKAGE_LINE_END-->
+
+
+<--TMPL_HOSTER_UNAVAILABLE-->
+<div class="section-header">
+ <span class="icon icon-h_hoster" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; <b>{{Hoster}}</b>
+</div>
+<div class="message">{{Hoster downloads are off.}}</div>
+<--TMPL_HOSTER_UNAVAILABLE_END-->
+
+
+<-- ################################################################# -->
+<-- ########################### SEARCH ############################## -->
+<-- ################################################################# -->
+
+<--TMPL_SEARCH-->
+<div class="section-header">
+ <span class="icon icon-l_search" style="vertical-align:middle"></span>&nbsp;
+ <b>{{Search}}</b>
+</div>
+<div class="search-form">
+ <form action="./" method="POST" id="srch-form">
+  <input type="hidden" name="w" value="search">
+  <table border="0" cellpadding="4" cellspacing="0">
+   <tr>
+    <td>{{Name}}</td>
+    <td><input name="tosearch" type="text" size="30"></td>
+   </tr>
+   <tr>
+    <td>{{Type}}</td>
+    <td>
+     <select name="type">
+      <option value="">{{Any}}</option>
+      <option value="Arc">{{Archive (.zip .rar ...)}}</option>
+      <option value="Audio">{{Audio (.mp3 .ogg ...)}}</option>
+      <option value="Iso">{{CD-Image (.iso .bin ...)}}</option>
+      <option value="EmuleCollection">{{Collection}}</option>
+      <option value="Doc">{{Document (.doc .pdf ...)}}</option>
+      <option value="Image">{{Picture (.jpg .png ...)}}</option>
+      <option value="Pro">{{Program (.exe ...)}}</option>
+      <option value="Video">{{Video (.avi .mkv ...)}}</option>
+     </select>
+    </td>
+   </tr>
+   <tr>
+    <td>{{Method}}</td>
+    <td>
+     <select name="method">
+      <option value="automatic">{{Automatic}}</option>
+      <option value="ed2kServer">{{Server}}</option>
+      <option value="ed2kGlobal">{{Global}}</option>
+      <option value="kad">{{Kademlia}}</option>
+      <option value="ed3k">{{ed3k}}</option>
+      <option value="usenetServer">{{Usenet}}</option>
+      <option value="torrentServer">{{Torrent}}</option>
+      <option value="webServer">{{Web}}</option>
+     </select>
+    </td>
+   </tr>
+   <tr>
+    <td>{{Also ask}}</td>
+    <td title="{{The servers' catalogues of these networks are asked too.}}">
+     <input value="1" type="checkbox" name="usenet"[BlendUsenet]> {{Usenet}}&nbsp;
+     <input value="1" type="checkbox" name="torrent"[BlendTorrent]> {{Torrent}}&nbsp;
+     <input value="1" type="checkbox" name="web"[BlendWeb]> {{Web}}
+    </td>
+   </tr>
+   <tr id="srch-more" hidden>
+    <td>{{Filter}}</td>
+    <td>
+     <details><summary>{{More filters}}</summary>
+     <div class="ui-filters">
+      <label>{{Smallest size}} <input name="minSize" type="number" min="0" step="any"></label>
+      <label>{{Largest size}} <input name="maxSize" type="number" min="0" step="any"></label>
+      <label>{{Size unit}} <select name="sizeunit"><option value="1024">KB</option><option value="1048576" selected>MB</option><option value="1073741824">GB</option></select></label>
+      <label>{{Extension}} <input name="extension" maxlength="16"></label>
+      <label>{{Sources, at least}} <input name="availability" type="number" min="0"></label>
+      <label>{{Complete sources, at least}} <input name="completeSources" type="number" min="0"></label>
+      <label>{{Title}} <input name="title" maxlength="255"></label>
+      <label>{{Artist}} <input name="artist" maxlength="255"></label>
+      <label>{{Album}} <input name="album" maxlength="255"></label>
+      <label>{{Codec}} <input name="codec" maxlength="64"></label>
+      <label>{{Bitrate, at least (kbit/s)}} <input name="minBitrate" type="number" min="0"></label>
+      <label>{{Length, at least (seconds)}} <input name="minLength" type="number" min="0"></label>
+     </div></details>
+    </td>
+   </tr>
+   <tr>
+    <td></td>
+    <td><br><input type="submit" value="{{Search}}" [FormOff]></td>
+   </tr>
+  </table>
+ </form>
+ [SearchNotice]
+</div>
+<div id="ui-search"></div>
+<div data-live="search-results">[SearchResults]</div>
+<--TMPL_SEARCH_END-->
+
+
+<--TMPL_SEARCH_RESULTS-->
+<form action="./" method="POST">
+ <input type="hidden" name="w" value="search">
+ <p>[SearchSummary]</p>
+ <table class="data-table" data-filter="search">
+  <thead>[ResultHeader]</thead>
+  <tbody>[ResultLines]</tbody>
+ </table>
+ <br><span title="{{eD2K, ed3k, Usenet and collections}}">{{Category:}} [CategoryPicker]</span>&nbsp;
+ <input type="submit" value="{{Download}}" [FormOff]>
+</form>
+<--TMPL_SEARCH_RESULTS_END-->
+
+
+<--TMPL_SEARCH_RESULT_HEADER-->
+<tr>
+ <th class="left">{{File Name}}</th>
+ <th class="opt">{{Network}}</th>
+ <th>{{Size}}</th>
+ <th class="opt">{{Hash}}</th>
+ <th>{{Sources}}</th>
+ <th class="opt">{{Confidence}}</th>
+ <th>&nbsp;</th>
+</tr>
+<--TMPL_SEARCH_RESULT_HEADER_END-->
+
+
+<--TMPL_SEARCH_RESULT_LINE-->
+<tr data-link="[ResultED2kLink]" data-magnet="[ResultMagnet]" oncontextmenu="searchmenu(event,this.dataset.link,this.dataset.magnet)">
+ <td class="left"><span class="icon icon-filetype_[ResultFileType]" style="vertical-align:middle"></span>&nbsp;[ResultName]</td>
+ <td class="center opt">[ResultNetwork]</td>
+ <td class="right" data-v="[ResultSizeV]">[ResultSize]</td>
+ <td class="center opt" style="font-size:7pt">[ResultHash]</td>
+ <td class="center">[ResultSources]</td>
+ <td class="center opt confidence-[ResultConfidenceKey]" title="[ResultConfidenceTitle]">[ResultConfidence]</td>
+ <td class="center"><input type="checkbox" name="downloads" value="[ResultHash]"></td>
+</tr>
+<--TMPL_SEARCH_RESULT_LINE_END-->
+
+
+<-- ################################################################# -->
+<-- ###################### SHARED FILES LIST ######################## -->
+<-- ################################################################# -->
+
+<--TMPL_SHARED_LIST-->
+<script>STREAM_TOKEN='[StreamToken]';</script>
+<div class="section-header">
+ <span class="icon icon-l_shared" style="vertical-align:middle"></span>&nbsp;
+ <b>{{Shared Files}}</b>
+</div>
+<div id="ui-shared" class="bulkbar" hidden></div>
+<div data-live="shared">
+<table class="data-table" data-filter="shared">
+ <thead>
+  <tr>
+   <th class="left">{{File Name}}</th>
+   <th>{{Size}}</th>
+   <th class="opt">{{Requests}}</th>
+   <th class="opt">{{Accepted}}</th>
+   <th>{{Transferred}}</th>
+   <th class="opt">{{Priority}}</th>
+  </tr>
+ </thead>
+ <tbody>
+ [SharedFilesList]
+ </tbody>
+</table>
+</div>
+<--TMPL_SHARED_LIST_END-->
+
+
+<--TMPL_SHARED_LINE-->
+<tr data-link="[SharedED2kLink]" data-hash="[SharedFileHash]" data-type="[SharedFileType]" oncontextmenu="sharedmenu(event,this.dataset.link,this.dataset.hash)">
+ <td class="left">
+  <span class="icon icon-filetype_[SharedFileType]" style="vertical-align:middle"></span>
+  <span class="icon icon-rating_[SharedFake]" style="vertical-align:middle" title="[SharedFakeTitle]"></span>
+  <span class="icon icon-is_[SharedCommentIcon]" style="vertical-align:middle" title="[SharedRatingTitle]"></span>
+  <span class="icon icon-rating_[SharedRating]" style="vertical-align:middle" title="[SharedRatingTitle]"></span>
+  &nbsp;[SharedFileName]
+ </td>
+ <td class="right" data-v="[SharedSizeV]">[SharedFileSize]</td>
+ <td class="center opt">[SharedRequests]</td>
+ <td class="center opt">[SharedAccepted]</td>
+ <td class="right" data-v="[SharedTransferredV]">[SharedTransferred]</td>
+ <td class="center opt" data-v="[SharedPriorityV]">[SharedPriority]</td>
+</tr>
+<--TMPL_SHARED_LINE_END-->
+
+
+<-- ################################################################# -->
+<-- ########################## STATISTICS ########################### -->
+<-- ################################################################# -->
+
+<--TMPL_STATS-->
+<div class="section-header">
+ <span class="icon icon-h_statistic" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp;
+ <b>{{Statistics}}</b>
+</div>
+<br>
+<div data-live="stats">
+<table border="0" align="center" cellpadding="4" cellspacing="0" width="60%">
+ <tr>
+  <td class="pref-section" colspan="2">{{Session Statistics}}</td>
+ </tr>
+ <tr>
+  <td class="pref-row" width="50%">{{Download Speed}}</td>
+  <td class="pref-row">[SpeedDown] {{KB/s}}</td>
+ </tr>
+ <tr>
+  <td class="pref-row">{{Upload Speed}}</td>
+  <td class="pref-row">[SpeedUp] {{KB/s}}</td>
+ </tr>
+ <tr>
+  <td class="pref-row">{{Max Download Speed}}</td>
+  <td class="pref-row">[MaxSpeedDown] {{KB/s}}</td>
+ </tr>
+ <tr>
+  <td class="pref-row">{{Max Upload Speed}}</td>
+  <td class="pref-row">[MaxSpeedUp] {{KB/s}}</td>
+ </tr>
+ <tr>
+  <td class="pref-row">{{Session Received}}</td>
+  <td class="pref-row">[SessionReceived]</td>
+ </tr>
+ <tr>
+  <td class="pref-row">{{Session Sent}}</td>
+  <td class="pref-row">[SessionSent]</td>
+ </tr>
+ <tr>
+  <td class="pref-row">{{Reconnects}}</td>
+  <td class="pref-row">[Reconnects]</td>
+ </tr>
+ <tr>
+  <td class="pref-row">{{Uptime}}</td>
+  <td class="pref-row">[Uptime]</td>
+ </tr>
+ <tr>
+  <td class="pref-section" colspan="2">{{Free Disk Space}}</td>
+ </tr>
+[SaveFolderSpaceRows]
+</table>
+</div>
+<div id="ui-stats" class="ui-wrap"></div>
+<br>
+<--TMPL_STATS_END-->
+
+
+<-- ################################################################# -->
+<-- ########################### GRAPHS ############################## -->
+<-- ################################################################# -->
+
+<--TMPL_GRAPHS-->
+<!-- The traces are drawn server-side into [Graph*Pts], so this page needs no scripting.
+     The raw series eMule's own templates read stay available as data-values. Colours are
+     eMule's factory palette: the desktop graphs' palette is GUI state the daemon cannot
+     see. -->
+<style>
+.graph-box { background: #000040; border: 1px solid #005784; padding: 0; }
+.graph-title { background: #003C6E; color: #FFFFFF; font-size: 8pt; font-weight: bold; padding: 3px 6px; }
+.graph-svg { display: block; width: 100%; height: 120px; }
+.graph-scale { color: #C0C0FF; font-size: 7pt; padding: 2px 6px 8px 6px; }
+</style>
+<div class="section-header">
+ <span class="icon icon-h_graph" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp;
+ <b>{{Graphs}}</b>
+</div>
+<br>
+<div id="ui-graphs" class="ui-wrap"></div>
+<div data-live="graphs">
+<table border="0" align="center" cellpadding="4" cellspacing="0" width="90%">
+ <tr>
+  <td>
+   <div class="graph-title">[TxtDownload] &mdash; 0&ndash;[MaxDownload] [KByteSec]</div>
+   <div class="graph-box">
+    <svg class="graph-svg" viewBox="0 0 500 120" preserveAspectRatio="none" data-values="[GraphDownload]">
+     <line x1="0" y1="30" x2="500" y2="30" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <line x1="0" y1="60" x2="500" y2="60" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <line x1="0" y1="90" x2="500" y2="90" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <polyline fill="none" stroke="#80FF80" stroke-width="1.5" vector-effect="non-scaling-stroke" points="[GraphDownloadPts]"/>
+    </svg>
+   </div>
+   <div class="graph-scale">[TxtTime]: [ScaleTime]</div>
+  </td>
+ </tr>
+ <tr>
+  <td>
+   <div class="graph-title">[TxtUpload] &mdash; 0&ndash;[MaxUpload] [KByteSec]</div>
+   <div class="graph-box">
+    <svg class="graph-svg" viewBox="0 0 500 120" preserveAspectRatio="none" data-values="[GraphUpload]">
+     <line x1="0" y1="30" x2="500" y2="30" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <line x1="0" y1="60" x2="500" y2="60" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <line x1="0" y1="90" x2="500" y2="90" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <polyline fill="none" stroke="#FF8080" stroke-width="1.5" vector-effect="non-scaling-stroke" points="[GraphUploadPts]"/>
+    </svg>
+   </div>
+   <div class="graph-scale">[TxtTime]: [ScaleTime]</div>
+  </td>
+ </tr>
+ <tr>
+  <td>
+   <div class="graph-title">[TxtConnections] &mdash; 0&ndash;[MaxConnections]</div>
+   <div class="graph-box">
+    <svg class="graph-svg" viewBox="0 0 500 120" preserveAspectRatio="none" data-values="[GraphConnections]">
+     <line x1="0" y1="30" x2="500" y2="30" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <line x1="0" y1="60" x2="500" y2="60" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <line x1="0" y1="90" x2="500" y2="90" stroke="#C0C0FF" stroke-opacity="0.3" stroke-dasharray="2 4"/>
+     <polyline fill="none" stroke="#9696FF" stroke-width="1.5" vector-effect="non-scaling-stroke" points="[GraphConnectionsPts]"/>
+    </svg>
+   </div>
+   <div class="graph-scale">[TxtTime]: [ScaleTime]</div>
+  </td>
+ </tr>
+</table>
+</div>
+<br>
+<--TMPL_GRAPHS_END-->
+
+
+<-- ################################################################# -->
+<-- ######################### PREFERENCES ########################### -->
+<-- ################################################################# -->
+
+<--TMPL_PREFERENCES-->
+<div class="section-header">
+ <span class="icon icon-l_options" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp;
+ <b>{{Preferences}}</b>
+</div>
+<br>
+<div id="ui-prefs" class="ui-wrap"></div>
+<form action="./" method="POST" id="prefs-simple">
+ <input type="hidden" name="w" value="options">
+ <input type="hidden" name="saveprefs" value="true">
+ <table border="0" align="center" cellpadding="4" cellspacing="0" width="60%">
+  <tr>
+   <td class="pref-section" colspan="2">{{General}}</td>
+  </tr>
+  <tr>
+   <td class="pref-row">{{Nickname}}</td>
+   <td class="pref-row"><input type="text" name="nick" value="[Nick]" size="30"></td>
+  </tr>
+  <tr>
+   <td class="pref-section" colspan="2">{{Speed Limits}}</td>
+  </tr>
+  <tr>
+   <td class="pref-row">{{Max Download (KB/s)}}</td>
+   <td class="pref-row"><input type="text" name="maxdown" value="[MaxDownload]" size="8"></td>
+  </tr>
+  <tr>
+   <td class="pref-row">{{Max Upload (KB/s)}}</td>
+   <td class="pref-row"><input type="text" name="maxup" value="[MaxUpload]" size="8"></td>
+  </tr>
+  <tr>
+   <td class="pref-section" colspan="2">{{Ports}}</td>
+  </tr>
+  <tr>
+   <td class="pref-row">{{TCP Port}}</td>
+   <td class="pref-row"><input type="text" name="port" value="[Port]" size="8"></td>
+  </tr>
+  <tr>
+   <td class="pref-row">{{UDP Port}}</td>
+   <td class="pref-row"><input type="text" name="udpport" value="[UDPPort]" size="8"></td>
+  </tr>
+  <tr>
+   <td align="center" colspan="2">[PrefsNotice]<br><input type="submit" value="{{Apply}}" [FormOff]></td>
+  </tr>
+ </table>
+</form>
+<br>
+<--TMPL_PREFERENCES_END-->
+
+
+<-- ################################################################# -->
+<-- ######################### SERVER INFO ########################### -->
+<-- ################################################################# -->
+
+<--TMPL_SERVERINFO-->
+<div class="section-header">
+ <span class="icon icon-h_server" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp;
+ <b>{{Server Info}}</b>
+</div>
+<br>
+<table border="0" align="center" cellpadding="4" cellspacing="0" width="80%">
+ <tr>
+  <td class="log-box"><pre>[ServerInfo]</pre></td>
+ </tr>
+</table>
+<div id="ui-servermsg" class="ui-wrap"></div>
+<br>
+<--TMPL_SERVERINFO_END-->
+
+
+<-- ################################################################# -->
+<-- ############################ LOGS ############################### -->
+<-- ################################################################# -->
+
+<--TMPL_LOG-->
+<div class="section-header">
+ <span class="icon icon-h_log" style="vertical-align:middle"></span>&nbsp;
+ <b>{{Log}}</b>
+</div>
+<br>
+<div id="ui-log" class="ui-wrap"></div>
+<table border="0" align="center" cellpadding="4" cellspacing="0" width="80%">
+ <tr>
+  <td class="log-box" data-live="log" data-stick-end><pre>[Log]</pre></td>
+ </tr>
+</table>
+<br>
+<--TMPL_LOG_END-->
+
+
+<--TMPL_DEBUGLOG-->
+<div class="section-header">
+ <span class="icon icon-h_log" style="vertical-align:middle"></span>&nbsp;
+ <b>{{Debug Log}}</b>
+</div>
+<br>
+<div id="ui-log" class="ui-wrap"></div>
+<table border="0" align="center" cellpadding="4" cellspacing="0" width="80%">
+ <tr>
+  <td class="log-box" data-live="debuglog" data-stick-end><pre>[DebugLog]</pre></td>
+ </tr>
+</table>
+<br>
+<--TMPL_DEBUGLOG_END-->
+
+
+<-- ################################################################# -->
+<-- ######################### My Info ############################### -->
+<-- ################################################################# -->
+
+<--TMPL_MYINFO-->
+<div class="section-header">
+ <span class="icon icon-l_info" style="vertical-align:middle"></span>&nbsp;
+ <b>{{My Info}}</b>
+</div>
+<br>
+<table border="0" align="center" cellpadding="4" cellspacing="0" width="60%">
+ <tr>
+  <td class="pref-section">{{User Information}}</td>
+ </tr>
+ <tr>
+  <td class="pref-row">{{Nickname:}} <b>[Nick]</b></td>
+ </tr>
+</table>
+<br>
+<--TMPL_MYINFO_END-->
+
+
+<-- ################################################################# -->
+<-- ########################## KAD  ################################# -->
+<-- ################################################################# -->
+
+<--TMPL_BOOTSTRAPLINE-->
+&nbsp;
+<--TMPL_BOOTSTRAPLINE_END-->
+
+
+<--TMPL_KADDLG-->
+<div class="section-header">
+ <span class="icon icon-h_kad" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp;
+ <b>{{Kademlia}}</b>
+</div>
+<br>
+<table class="kad-table">
+ <tr>
+  <td colspan="2" style="background:#000;font-weight:bold">{{Kad Network}}</td>
+ </tr>
+ <tr>
+  <td>{{Status}}</td>
+  <td><b data-live="kadstatus">[KadStatus]</b></td>
+ </tr>
+ <tr>
+  <td colspan="2" style="text-align:center; padding:8px;">
+   <a href="#" onclick="return post('w=kad&amp;c=connect')" style="padding:4px 12px; background:#0075B3; border:1px solid #002244; border-radius:3px;">{{Connect}}</a>
+   &nbsp;
+   <a href="#" onclick="return post('w=kad&amp;c=disconnect')" style="padding:4px 12px; background:#0075B3; border:1px solid #002244; border-radius:3px;">{{Disconnect}}</a>
+   &nbsp;
+   <a href="#" onclick="return post('w=kad&amp;c=rcfirewall')" style="padding:4px 12px; background:#0075B3; border:1px solid #002244; border-radius:3px;">{{Recheck Firewall}}</a>
+  </td>
+ </tr>
+</table>
+<div id="ui-kadbar" class="bulkbar ui-wrap" hidden></div>
+<div id="ui-kad" class="ui-wrap"></div>
+<br>
+<--TMPL_KADDLG_END-->
+
+
+<-- ################################################################# -->
+<-- ############################ ED3K ############################### -->
+<-- ################################################################# -->
+
+<--TMPL_ED3K-->
+<div class="section-header">
+ <span class="icon icon-h_ed3k" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; <b>{{ed3k}}</b>
+</div>
+<div data-live="ed3k-status">
+<table class="kad-table ed3k-status">
+ <tr><td colspan="2" style="background:#000;font-weight:bold">{{ed3k Network}}</td></tr>
+ <tr><td>{{Status}}</td><td><b>[Ed3kState]</b> [Ed3kReach]</td></tr>
+ <tr><td>{{Node ID}}</td><td>[Ed3kNodeId]</td></tr>
+ <tr><td>{{Contacts}}</td><td>[Ed3kContacts]</td></tr>
+ <tr><td>{{Users}}</td><td>[Ed3kUsers]</td></tr>
+ <tr><td>{{Address}}</td><td>[Ed3kEndpoints]</td></tr>
+ <tr><td>{{Speed}}</td><td>[Ed3kRates]</td></tr>
+</table>
+</div>
+<div id="ui-ed3k" class="ui-wrap"></div>
+<br>
+<--TMPL_ED3K_END-->
+
+
+<--TMPL_ED3K_UNAVAILABLE-->
+<div class="section-header">
+ <span class="icon icon-h_ed3k" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; <b>{{ed3k}}</b>
+</div>
+<div class="message">{{ed3k is off.}}</div>
+<--TMPL_ED3K_UNAVAILABLE_END-->
+
+
+<-- ################################################################# -->
+<-- ########################## MESSAGES ############################# -->
+<-- ################################################################# -->
+
+<--TMPL_MESSAGES-->
+<div class="section-header">
+ <span class="icon icon-h_messages" style="width:16px;height:16px;background-size:16px 16px;vertical-align:middle"></span>&nbsp; <b>{{Messages}}</b>
+</div>
+<div class="msg-wrap">
+ <div class="msg-friends">
+  <div class="smallheader">{{Friends}} ([FriendCount])</div>
+  <div data-live="friends">
+  <table class="data-table" data-filter="friends">
+   <thead><tr><th class="left">{{Name}}</th><th>{{Status}}</th><th class="opt">{{Last Seen}}</th></tr></thead>
+   <tbody>[FriendLines]</tbody>
+  </table>
+  </div>
+  <form action="./" method="POST" class="search-form add-friend admin-only">
+   <input type="hidden" name="w" value="messages">
+   <input type="hidden" name="op" value="addfriend">
+   <b>{{Add Friend}}</b><br>
+   <input type="text" name="name" placeholder="{{Name}}" aria-label="{{Name}}">
+   <input type="text" name="hash" placeholder="{{User hash}}" aria-label="{{User hash}}" maxlength="32"><br>
+   <input type="text" name="addr" placeholder="{{IP address}}" aria-label="{{IP address}}">
+   <input type="text" name="port" placeholder="{{Port}}" aria-label="{{Port}}" size="6">
+   <input type="submit" value="{{Add}}" [FormOff]>
+  </form>
+ </div>
+ <div class="msg-chat">
+  <div class="smallheader">[ChatTitle]</div>
+  <div class="chat-log" id="chat-log" data-live="chat" data-stick-end>[ChatLines]</div>
+  <form action="./" method="POST" class="ajax chat-form" data-reset [ChatHidden]>
+   <input type="hidden" name="w" value="messages">
+   <input type="hidden" name="op" value="send">
+   <input type="hidden" name="peer" value="[ChatPeer]">
+   <input type="text" name="text" maxlength="450" autocomplete="off" placeholder="{{Type a message…}}" aria-label="{{Message}}" [FormOff]>
+   <input type="submit" value="{{Send}}" [FormOff]>
+  </form>
+  <div class="admin-only" [ChatHidden]>
+   <a href="#" data-post="w=messages&amp;op=clearchat&amp;peer=[ChatPeer]&amp;ret=messages%26peer%3D[ChatPeer]" onclick="return act(this)">{{Clear}}</a>
+   <span id="chat-unfriend" [ChatHidden]>&nbsp;|&nbsp; <a href="#" data-post="w=messages&amp;op=removefriend&amp;peer=[ChatPeer]" data-q="{{Remove this friend?}}" onclick="return act(this)">{{Remove Friend}}</a></span>
+   <div id="ui-chat" class="bulkbar" hidden></div>
+  </div>
+ </div>
+</div>
+<script>
+(function(){
+ if(!ADMIN)document.querySelectorAll('.page-content .admin-only').forEach(function(x){x.hidden=true;});
+ if('[ChatIsFriend]'!=='1'){var u=document.getElementById('chat-unfriend');if(u)u.hidden=true;}
+ var log=document.getElementById('chat-log');if(log)log.scrollTop=log.scrollHeight;
+ var box=document.querySelector('.chat-form input[name=text]');if(box&&!box.disabled)box.focus();
+})();
+</script>
+<--TMPL_MESSAGES_END-->
+
+
+<-- The rows come from webui.js: uploading, queue, every known client -->
+<--TMPL_CLIENTS-->
+<div class="section-header">
+ <span class="icon icon-l_users" style="vertical-align:middle"></span>&nbsp; <b>{{Clients}}</b>
+</div>
+<div id="ui-clients"></div>
+<--TMPL_CLIENTS_END-->
+
+
+<--TMPL_FRIEND_LINE-->
+<tr class="[FriendActive]" data-status="[FriendStatusKey]" data-status-text="[FriendStatus]">
+ <td class="left"><span class="icon icon-[FriendIcon]" style="vertical-align:middle"></span>&nbsp;<a href="?w=messages&amp;peer=[FriendHash]">[FriendName]</a> <b>[FriendLines]</b></td>
+ <td class="center friend-[FriendStatusKey]">[FriendStatus]</td>
+ <td class="center opt">[FriendLastSeen]</td>
+</tr>
+<--TMPL_FRIEND_LINE_END-->
+
+
+<--TMPL_CHAT_LINE-->
+<div class="chat-line chat-[ChatDir]"><span class="chat-time">[ChatTime]</span> <b>[ChatName]:</b> [ChatText]</div>
+<--TMPL_CHAT_LINE_END-->
+
+
+<-- ################################################################# -->
+<-- ########################## SCHEDULER ############################ -->
+<-- ################################################################# -->
+
+<--TMPL_SCHEDULER-->
+<div class="section-header">
+ <span class="icon icon-l_scheduler" style="vertical-align:middle"></span>&nbsp; <b>{{Scheduler}}</b>
+</div>
+<div class="bulkbar">
+ <label><input type="checkbox" [SchedulerChecked] [FormOff] onchange="post('w=scheduler&amp;op=enable&amp;on='+(this.checked?'1':'0'))"> {{Enable scheduler}}</label>
+</div>
+<table class="data-table">
+ <thead>
+  <tr>
+   <th class="chk">{{On}}</th>
+   <th class="left">{{Title}}</th>
+   <th>{{Days}}</th>
+   <th>{{Time}}</th>
+   <th class="left">{{Actions}}</th>
+   <th></th>
+  </tr>
+ </thead>
+ <tbody>[ScheduleLines]</tbody>
+</table>
+<br>
+<form action="./" method="POST" class="search-form sched-add admin-only">
+ <input type="hidden" name="w" value="scheduler">
+ <input type="hidden" name="op" value="add">
+ <b>{{New Schedule}}</b>
+ <table>
+  <tr><td>{{Title}}</td><td><input type="text" name="title" size="30"></td></tr>
+  <tr><td>{{Days}}</td><td><select name="day">[ScheduleDayOptions]</select></td></tr>
+  <tr><td>{{Time}}</td><td><input type="time" name="start" value="00:00" required> &ndash; <input type="time" name="end"> <span class="flt-count">{{Empty end: no end time}}</span></td></tr>
+  <tr><td>{{Action}}</td><td><select name="action" id="sched-action">[ScheduleActionOptions]</select> <input type="text" name="value" id="sched-value" size="8" placeholder="{{Value}}" aria-label="{{Value}}"></td></tr>
+  <tr><td></td><td><input type="submit" value="{{Add}}" [FormOff]></td></tr>
+ </table>
+ <span class="flt-count">{{More actions per schedule: Preferences › Scheduler in the eMule window.}}</span>
+</form>
+<script>
+(function(){
+ if(!ADMIN)document.querySelectorAll('.page-content .admin-only').forEach(function(x){x.hidden=true;});
+ var a=document.getElementById('sched-action'),v=document.getElementById('sched-value');
+ function sync(){var o=a.options[a.selectedIndex];v.hidden=!o||o.getAttribute('data-value')!=='1';}
+ if(a){a.addEventListener('change',sync);sync();}
+})();
+</script>
+<--TMPL_SCHEDULER_END-->
+
+
+<--TMPL_SCHEDULE_LINE-->
+<tr data-status="[ScheduleStatusKey]">
+ <td class="chk"><input type="checkbox" [ScheduleEnabled] [FormOff] onchange="post('w=scheduler&amp;op=toggle&amp;i=[ScheduleIndex]')" aria-label="{{Enabled}}"></td>
+ <td class="left">[ScheduleTitle]</td>
+ <td class="center">[ScheduleDay]</td>
+ <td class="center">[ScheduleTime]</td>
+ <td class="left">[ScheduleActions]</td>
+ <td class="center"><a href="#" class="admin-only" data-post="w=scheduler&amp;op=remove&amp;i=[ScheduleIndex]" data-q="{{Remove this schedule?}}" onclick="return act(this)">{{Remove}}</a></td>
+</tr>
+<--TMPL_SCHEDULE_LINE_END-->
+
+
+<-- ################################################################# -->
+<-- ########################## ADD LINK ############################# -->
+<-- ################################################################# -->
+
+<-- the category of an add form: cat=N, or cat=-1 with newcat= -->
+<--TMPL_CATEGORY_PICKER-->
+<span class="catpick"><select name="cat" data-keep onchange="catPick(this,true)" aria-label="{{Category}}" [FormOff]>[CategoryOptions]<option value="-1">{{New category...}}</option></select>
+ <input type="text" name="newcat" data-keep maxlength="100" placeholder="{{New category name}}" aria-label="{{New category name}}" hidden></span>
+<--TMPL_CATEGORY_PICKER_END-->
+
+
+<--TMPL_ADDLINK-->
+<div class="section-header">
+ <span class="icon icon-l_add" style="vertical-align:middle"></span>&nbsp; <b>{{Add Links}}</b>
+</div>
+<div class="search-form addlink-box">
+ <form action="./" method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="w" value="add">
+  {{ed2k, ed3k, magnet and web links, one per line:}}<br>
+  <textarea name="links">[AddLinkText]</textarea><br>
+  {{Files (.torrent, .nzb, .emulecollection, DLC, RSDF, CCF):}} <input type="file" name="files" multiple accept=".torrent,.nzb,.emulecollection,.dlc,.rsdf,.ccf"><br>
+  <span title="{{eD2K, ed3k, Usenet and collections}}">{{Category:}} [CategoryPicker]</span>&nbsp;
+  <label [AddLinkPackageHidden] title="{{Groups hoster links into one package}}">{{Package:}} <input type="text" name="package" maxlength="200"></label><br>
+  <input type="checkbox" name="paused" value="1"> {{Add paused}}&nbsp;
+  <input type="submit" value="{{Add}}" [FormOff]>
+ </form>
+ <p class="flt-count">{{Tip: drop files or links anywhere on any page, or paste links onto a page, to add them too.}}</p>
+</div>
+<--TMPL_ADDLINK_END-->
+
+
+<-- ################################################################# -->
+<-- ########################## Comment List  ######################## -->
+<-- ################################################################# -->
+
+<--TMPL_COMMENTLIST-->
+<!DOCTYPE html>
+<html lang="[HtmlLang]">
+<head>
+ <meta charset="[CharSet]">
+ <link rel="icon" href="favicon.ico">
+ <link rel="stylesheet" href="sprites.css?v=12">
+<link rel="stylesheet" href="sprite-rating.css">
+ <title>{{Comments}}</title>
+ <style>
+  body { font-family: Tahoma, sans-serif; font-size: 8pt; background: #005784; color: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #003C6E; padding: 4px 8px; text-align: left; }
+  td { background: #2184B5; padding: 4px 8px; }
+ </style>
+</head>
+<body>
+ <table>
+  <tr>
+   <th>{{User}}</th><th>{{File}}</th><th>{{Comment}}</th><th>{{Rating}}</th>
+  </tr>
+  [COMMENTLINES]
+ </table>
+</body>
+</html>
+<--TMPL_COMMENTLIST_END-->
+
+<--TMPL_COMMENTLIST_LINE-->
+<tr>
+ <td>%s</td>
+ <td>%s</td>
+ <td>%s</td>
+ <td>%s</td>
+</tr>
+<--TMPL_COMMENTLIST_LINE_END-->

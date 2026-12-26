@@ -1,0 +1,258 @@
+name: macOS Intel CI
+
+# TEMPORARY: Intel (x86_64) build of the macOS app, a copy of macos.yml on an
+# Intel runner.  Apple and GitHub are both retiring Intel; when support is
+# dropped, delete this file together with the macos-intel job, the x86_64 asset
+# and the notes row in release.yml.  Until then keep it in step with macos.yml:
+# the only intended differences are the runner, BUILD_ARCH, the ccache setup and
+# no debug symbols.
+#
+# If GitHub's Intel runners go first: Qt's macOS binaries are universal and
+# scripts/build-macos-deps.sh cross-builds, so this job also works on an Apple
+# silicon runner with BUILD_ARCH left at x86_64 (the smoke test then needs
+# Rosetta).
+#
+# Tag pushes are handled by release.yml, which calls this workflow -- do not add a
+# push/tags trigger here or a tag would build twice.
+on:
+  workflow_call:
+    inputs:
+      geoip:
+        description: Ship the GeoLite2-Country database from release.yml's geoip-db artifact
+        type: boolean
+        default: false
+      resolver:
+        description: Ship the hoster resolver from release.yml's resolver-zip artifact
+        type: boolean
+        default: false
+      ref:
+        description: Commit to build; release.yml passes the tag, since its run is on main
+        type: string
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Debug symbols are skipped on Intel: this job is too slow already. No -g, no
+  # dSYM steps; macos.yml has them. Ignores the repo variable KEEP_DEBUG_SYMBOLS_MACOS.
+  KEEP_DEBUG_SYMBOLS: 'false'
+  # ed3k: packmule is the private ModderMule/packmule; without the secret
+  # (forks, 3rd party) it is skipped and EMULE_ED3K turns itself off
+  HAS_PACKMULE_TOKEN: ${{ secrets.PACKMULE_TOKEN != '' }}
+  # Oldest macOS the app runs on; 14.4 is the floor of the Qt 6.12 binaries.
+  # Read by CMake, clang, scripts/build-macos-deps.sh and, as a hard check, by
+  # scripts/bundle-macos.sh.  Unset, everything is built for the runner's own
+  # macOS -- v0.5.6 needed macOS 26 that way.
+  MACOSX_DEPLOYMENT_TARGET: "14.4"
+  BUILD_ARCH: x86_64
+  PROTOC_VERSION: "36.2"
+  PROTOC_SHA256: 83d0dc80672f53486f54299bca6177159f9cad1fd54d4d3143eeea53c4423e1b
+
+jobs:
+  build:
+    # macOS 26 image: its default Xcode 26 matches macos.yml.  macos-15-intel
+    # defaults to Xcode 16.4, whose libc++ has no std::jthread.
+    runs-on: macos-26-intel
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}   # empty = the run's own commit
+          submodules: true   # external/enodemeta: .proto + test vectors
+
+      # libs/packmule stays gitignored; the commit is pinned in scripts/packmule.ref
+      - name: Read packmule ref
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: echo "PACKMULE_REF=$(tr -d '[:space:]' < scripts/packmule.ref)" >> "$GITHUB_ENV"
+
+      - name: Checkout packmule
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: ModderMule/packmule
+          ref: ${{ env.PACKMULE_REF }}
+          token: ${{ secrets.PACKMULE_TOKEN }}
+          path: libs/packmule
+          persist-credentials: false
+
+      # packmule rust-version 1.98; cargo builds for the runner's own CPU, which is
+      # BUILD_ARCH here (a cross build would need a --target and another lib path)
+      - name: Install Rust
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+
+      - name: Cache cargo
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/packmule-ffi/cargo
+          key: cargo-macos-${{ env.BUILD_ARCH }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}-${{ hashFiles('scripts/packmule.ref', 'libs/packmule/Cargo.lock') }}
+          restore-keys: cargo-macos-${{ env.BUILD_ARCH }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}-
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.1"
+          arch: clang_64
+          modules: qthttpserver qtwebsockets qtmultimedia qtgrpc   # qtgrpc ships QtProtobuf
+          cache: true
+
+      - name: Install build tools
+        run: command -v ninja || brew install ninja
+
+      # protoc for qt_add_protobuf.  The official binary rather than Homebrew's:
+      # the configure step below hides Homebrew from CMake.
+      - name: Install protoc
+        run: |
+          set -euo pipefail
+          zip="protoc-${PROTOC_VERSION}-osx-universal_binary.zip"
+          curl -fsSL --retry 8 --retry-delay 15 --retry-all-errors -o "$RUNNER_TEMP/$zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/$zip"
+          echo "${PROTOC_SHA256}  $RUNNER_TEMP/$zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/protoc/bin/protoc" --version
+
+      # Static OpenSSL, zstd, lz4 and ngtcp2 built for MACOSX_DEPLOYMENT_TARGET, plus Boost
+      # headers for the static libtorrent (FetchContent).  Homebrew's copies are built
+      # for the runner's macOS and must not reach the bundle.
+      - name: Restore static dependencies
+        id: deps-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/macos-deps
+          key: macos-deps-${{ env.BUILD_ARCH }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}-${{ hashFiles('scripts/build-macos-deps.sh') }}
+
+      - name: Build static dependencies
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: scripts/build-macos-deps.sh "$BUILD_ARCH" "$RUNNER_TEMP/macos-deps"
+
+      - name: Set up ccache
+        # brew install inside the action hung ~2 h on macos-26-intel (v0.8.15)
+        timeout-minutes: 10
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        uses: hendrikmuhs/ccache-action@v1
+        with:
+          # Homebrew has no Intel bottles any more: brew builds ccache and 14
+          # dependencies from source (v0.8.16 timeout). Official release, SHA-checked.
+          install: binary
+          key: macos-intel
+          max-size: 1G   # default 500M; repo cache quota 10G shared by all jobs
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=${{ env.KEEP_DEBUG_SYMBOLS == 'true' && 'RelWithDebInfo' || 'Release' }}
+          -DEMULE_RELEASE_DEBUG_INFO=${{ env.KEEP_DEBUG_SYMBOLS == 'true' && 'ON' || 'OFF' }}
+          -DCMAKE_OSX_ARCHITECTURES="$BUILD_ARCH"
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR;$RUNNER_TEMP/macos-deps"
+          -DCMAKE_IGNORE_PREFIX_PATH="/opt/homebrew;/usr/local"
+          -DOPENSSL_ROOT_DIR="$RUNNER_TEMP/macos-deps"
+          -DOPENSSL_USE_STATIC_LIBS=ON
+          -DEMULE_BITTORRENT=ON
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DEMULE_BUILD_TESTS=OFF
+          -DEMULE_SEED_FROM_SOURCE_TREE=OFF
+
+      # a failed fetch or a missing cargo would ship without ed3k, silently
+      - name: Check ed3k is configured
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: |
+          grep -q '^EMULE_ED3K_ACTIVE:INTERNAL=ON' build/CMakeCache.txt \
+            || { echo "::error::packmule was fetched but EMULE_ED3K is off"; exit 1; }
+
+      - name: Build
+        run: cmake --build build --parallel 3
+
+#      - name: Run tests
+#        continue-on-error: true
+#        env:
+#          QT_QPA_PLATFORM: offscreen
+#        run: ctest --test-dir build --output-on-failure --parallel
+
+      - name: Get version
+        run: |
+          VERSION=$(grep -m1 '^ *VERSION [0-9]' CMakeLists.txt | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      # Release builds only: release.yml downloads the database once and hands it
+      # to all three platforms; the bundlers copy data/config wholesale.
+      # Intel runners drop DNS now and then (ENOTFOUND, run 40272092162): retry once.
+      - name: Fetch GeoLite2-Country database
+        id: geoip
+        if: ${{ inputs.geoip }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: geoip-db
+          path: data/config
+
+      - name: Wait before GeoLite2 retry
+        if: ${{ inputs.geoip && steps.geoip.outcome == 'failure' }}
+        run: sleep 30
+
+      - name: Fetch GeoLite2-Country database (retry)
+        if: ${{ inputs.geoip && steps.geoip.outcome == 'failure' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: geoip-db
+          path: data/config
+
+      # Release builds only: scripts/publish-release.sh builds it from JD's sources,
+      # release.yml checks it against the tag; bundle-macos.sh's default path
+      - name: Fetch hoster resolver
+        if: ${{ inputs.resolver }}
+        uses: actions/download-artifact@v8
+        with:
+          name: resolver-zip
+          path: build/hoster-resolver
+
+      - name: Bundle
+        run: scripts/bundle-macos.sh --dmg build
+
+      - name: Check hoster resolver is bundled
+        if: ${{ inputs.resolver }}
+        run: test -s build/src/gui/emuleqt.app/Contents/Resources/resolver.zip || { echo "::error::resolver.zip missing from the app"; exit 1; }
+
+      # The bundle scripts check that the files are there; this checks that the
+      # shipped bridge starts, i.e. finds its libraries inside the bundle.
+      - name: Smoke-test the bundled MCP bridge
+        run: build/src/gui/emuleqt.app/Contents/MacOS/emuleqt-mcp --version
+
+      # bundle-macos.sh checks every file against the app's own CPU; this checks
+      # the app's CPU is the one this workflow is meant to ship.
+      - name: Check architecture
+        run: |
+          set -euo pipefail
+          for name in emuleqt emulecored emuleqt-mcp; do
+            archs="$(lipo -archs "build/src/gui/emuleqt.app/Contents/MacOS/$name")"
+            echo "$name: $archs"
+            if [ "$archs" != "$BUILD_ARCH" ]; then
+              echo "::error::$name is [$archs], expected $BUILD_ARCH"
+              exit 1
+            fi
+          done
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: eMuleQt-v${{ env.APP_VERSION }}-macOS-${{ env.BUILD_ARCH }}
+          path: build/eMuleQt-v*-macOS-${{ env.BUILD_ARCH }}.dmg
+          # Default is 'warn', which would leave the job green with no artifact
+          # if the bundle script produced nothing.
+          if-no-files-found: error
+
+      # dSYM generation + upload are skipped here (job too slow), see macos.yml

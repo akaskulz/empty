@@ -1,0 +1,332 @@
+name: Linux CI
+
+# Tag pushes are handled by release.yml, which calls this workflow -- do not add a
+# push/tags trigger here or a tag would build twice.
+on:
+  workflow_call:
+    inputs:
+      geoip:
+        description: Ship the GeoLite2-Country database from release.yml's geoip-db artifact
+        type: boolean
+        default: false
+      resolver:
+        description: Ship the hoster resolver from release.yml's resolver-zip artifact
+        type: boolean
+        default: false
+      ref:
+        description: Commit to build; release.yml passes the tag, since its run is on main
+        type: string
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Debug symbols per OS (repo variable KEEP_DEBUG_SYMBOLS_{OS} = 'false' turns it off):
+  # build with debug info and keep it as a private artifact (debug-symbols-*), so a
+  # stall/crash stack from a released build can be symbolised. Default on.
+  # Linux: RelWithDebInfo, the DWARF split off into <name>.debug (bundle-linux.sh,
+  # DEBUG_SYMBOLS_DIR); the shipped ELF keeps a .gnu_debuglink and its build-id.
+  KEEP_DEBUG_SYMBOLS: ${{ vars.KEEP_DEBUG_SYMBOLS_LINUX || 'true' }}
+
+jobs:
+  build:
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    # The glibc of the build host is the floor of the tarball, so build in an
+    # Ubuntu 22.04 container (glibc 2.35). Not the ubuntu-22.04 runner: GitHub is
+    # retiring it. Never ubuntu-latest: v0.6.23 came from a 26.04 runner and
+    # needed glibc 2.43 (issues #43, #44). Change only together with GLIBC_MAX below.
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      QT_VERSION: "6.12.1"
+      QT_ROOT_DIR: /opt/Qt/6.12.1/gcc_64
+      # 22.04 default is GCC 11; GCC 12 is the newest in its archive. Code must
+      # stay buildable with it (no std::ranges::contains, std::print, ...).
+      CC: gcc-12
+      CXX: g++-12
+      # rustc links with `cc` by default; the container has no cc alias
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER: gcc-12
+      # scripts/build-linux-deps.sh output; a container path, not runner.temp
+      # (that context is the host's path in a container job)
+      LINUX_DEPS: /opt/linux-deps
+      # ed3k: packmule is the private ModderMule/packmule; without the secret
+      # (forks, 3rd party) it is skipped and EMULE_ED3K turns itself off
+      HAS_PACKMULE_TOKEN: ${{ secrets.PACKMULE_TOKEN != '' }}
+
+    steps:
+      # Before checkout: without git it falls back to a tarball, without submodules
+      - name: Install system dependencies
+        run: |
+          # mirror can swap a package between update and fetch (404) -> fresh index, retry
+          for try in 1 2 3; do
+            apt-get update && apt-get install -y --no-install-recommends \
+              ca-certificates curl file git squashfs-tools binutils \
+              gcc-12 g++-12 make perl ninja-build ccache pkg-config \
+              python3 python3-pip python3-venv \
+              protobuf-compiler \
+              zlib1g-dev \
+              libgl1-mesa-dev libegl1-mesa-dev libvulkan-dev \
+              libdbus-1-dev libglib2.0-dev libpulse-dev libva-dev \
+              libfontconfig1-dev libfreetype6-dev \
+              libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+              libx11-dev libx11-xcb-dev libxext-dev libxrandr-dev libxrender-dev libxfixes-dev libxi-dev \
+              libxcb1-dev libxcb-cursor-dev libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev \
+              libxcb-render-util0-dev libxcb-shape0-dev libxcb-xinerama0-dev libxcb-xkb-dev libxcb-randr0-dev && break
+            [ "$try" = 3 ] && { echo "apt install failed 3 times"; exit 1; }
+            echo "apt install failed, retry $try/2"; sleep 30
+          done
+          # 22.04 ships CMake 3.22; the project needs 3.25+
+          python3 -m venv /opt/tools
+          /opt/tools/bin/pip install --quiet --retries 8 'cmake~=3.31' aqtinstall
+          echo /opt/tools/bin >> "$GITHUB_PATH"
+          echo "$QT_ROOT_DIR/bin" >> "$GITHUB_PATH"   # qmake for linuxdeploy-plugin-qt
+
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}   # empty = the run's own commit
+          submodules: true   # external/enodemeta: .proto + test vectors
+
+      # libs/packmule stays gitignored; the commit is pinned in scripts/packmule.ref
+      - name: Read packmule ref
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: echo "PACKMULE_REF=$(tr -d '[:space:]' < scripts/packmule.ref)" >> "$GITHUB_ENV"
+
+      - name: Checkout packmule
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: ModderMule/packmule
+          ref: ${{ env.PACKMULE_REF }}
+          token: ${{ secrets.PACKMULE_TOKEN }}
+          path: libs/packmule
+          persist-credentials: false
+
+      # packmule rust-version 1.98; the container has no Rust
+      - name: Install Rust
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: |
+          # to a file: sh has no pipefail, a failed curl | sh stays green
+          curl -fsSL --retry 8 --retry-delay 15 --retry-all-errors -o /tmp/rustup-init.sh https://sh.rustup.rs
+          for try in 1 2 3; do
+            sh /tmp/rustup-init.sh -y --profile minimal --default-toolchain stable && break
+            [ "$try" = 3 ] && { echo "rustup failed 3 times"; exit 1; }
+            echo "rustup failed, retry $try/2"; sleep 30
+          done
+          "$HOME/.cargo/bin/cargo" --version
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache cargo
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/packmule-ffi/cargo
+          key: cargo-linux-x86_64-${{ hashFiles('scripts/packmule.ref', 'libs/packmule/Cargo.lock') }}
+          restore-keys: cargo-linux-x86_64-
+
+      - name: Cache Qt
+        id: qt-cache
+        uses: actions/cache@v4
+        with:
+          path: /opt/Qt
+          key: qt-${{ env.QT_VERSION }}-linux_gcc_64-httpserver-websockets-multimedia-grpc
+
+      # aqt directly (what install-qt-action wraps): no host Python setup in the container
+      - name: Install Qt 6
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          for try in 1 2 3; do
+            aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 \
+              -m qthttpserver qtwebsockets qtmultimedia qtgrpc \
+              -O /opt/Qt && break
+            [ "$try" = 3 ] && { echo "aqt install-qt failed 3 times"; exit 1; }
+            echo "aqt failed, retry $try/2"
+            rm -rf /opt/Qt; sleep 30
+          done
+
+      # OpenSSL 3.5 (shared) + ngtcp2 (static): 22.04's OpenSSL 3.0 has no QUIC
+      # TLS API, which the QUIC NAT-T transport needs. No apt libssl-dev on
+      # purpose: one OpenSSL in the build and in the tarball. Boost headers for
+      # the static libtorrent (FetchContent) that BitTorrent builds against it.
+      - name: Restore OpenSSL/ngtcp2/Boost
+        id: deps-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.LINUX_DEPS }}
+          key: linux-deps-ubuntu22.04-gcc12-${{ hashFiles('scripts/build-linux-deps.sh') }}
+
+      - name: Build OpenSSL/ngtcp2/Boost
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: scripts/build-linux-deps.sh "$LINUX_DEPS"
+
+      - name: Set up ccache
+        uses: hendrikmuhs/ccache-action@v1
+        with:
+          key: linux
+          max-size: 1G   # default 500M; repo cache quota 10G shared by all jobs
+
+      # a test in tests/CMakeLists.txt without its Visual Studio project
+      - name: Check test projects
+        run: python3 scripts/generate_test_vcxprojs.py --check
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=${{ env.KEEP_DEBUG_SYMBOLS == 'true' && 'RelWithDebInfo' || 'Release' }}
+          -DEMULE_RELEASE_DEBUG_INFO=${{ env.KEEP_DEBUG_SYMBOLS == 'true' && 'ON' || 'OFF' }}
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR;$LINUX_DEPS"
+          -DOPENSSL_ROOT_DIR="$LINUX_DEPS"
+          -DOPENSSL_USE_STATIC_LIBS=OFF
+          -DEMULE_BITTORRENT=ON
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DEMULE_BUILD_TESTS=OFF
+          -DEMULE_SEED_FROM_SOURCE_TREE=OFF
+
+      # a failed fetch or a missing cargo would ship without ed3k, silently
+      - name: Check ed3k is configured
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: |
+          grep -q '^EMULE_ED3K_ACTIVE:INTERNAL=ON' build/CMakeCache.txt \
+            || { echo "::error::packmule was fetched but EMULE_ED3K is off"; exit 1; }
+
+      - name: Build
+        run: cmake --build build --parallel 2
+
+#      - name: Run tests
+#        continue-on-error: true
+#        env:
+#          QT_QPA_PLATFORM: offscreen
+#        run: ctest --test-dir build --output-on-failure --parallel
+
+      - name: Get version
+        id: version
+        run: |
+          VERSION=$(grep -m1 '^ *VERSION [0-9]' CMakeLists.txt | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # Release builds only: release.yml downloads the database once and hands it
+      # to all three platforms; the bundlers copy data/config wholesale.
+      - name: Fetch GeoLite2-Country database
+        if: ${{ inputs.geoip }}
+        uses: actions/download-artifact@v8
+        with:
+          name: geoip-db
+          path: data/config
+
+      # Release builds only: scripts/publish-release.sh builds it from JD's sources,
+      # release.yml checks it against the tag; bundle-linux.sh's default path
+      - name: Fetch hoster resolver
+        if: ${{ inputs.resolver }}
+        uses: actions/download-artifact@v8
+        with:
+          name: resolver-zip
+          path: build/hoster-resolver
+
+      - name: Bundle
+        env:
+          GLIBC_MAX: "2.35"   # Ubuntu 22.04, Linux Mint 21, Debian 12
+          DEBUG_SYMBOLS_DIR: ${{ env.KEEP_DEBUG_SYMBOLS == 'true' && 'build/symbols' || '' }}
+        # ldd/linuxdeploy resolve libssl/libcrypto to the 3.5 build, not 22.04's 3.0
+        run: LD_LIBRARY_PATH="$LINUX_DEPS/lib" scripts/bundle-linux.sh deploy-qt build
+
+      # The bundle script checks that the files are there; this checks that the
+      # shipped bridge starts from the unpacked tarball with its bundled libs.
+      - name: Smoke-test the bundled MCP bridge
+        # container default shell is sh (dash): no pipefail
+        shell: bash
+        env:
+          RESOLVER: ${{ inputs.resolver }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/verify"
+          tar xzf build/eMuleQt-v*-linux-x86_64.tar.gz -C "$RUNNER_TEMP/verify"
+          "$RUNNER_TEMP/verify/eMuleQt/emuleqt-mcp" --version
+          # QUIC NAT-T needs the bundled OpenSSL to be the 3.5 build (not cmp:
+          # linuxdeploy patches the rpath of what it bundles)
+          lib="$RUNNER_TEMP/verify/eMuleQt/lib"
+          grep -aq 'OpenSSL 3\.5\.' "$lib/libcrypto.so.3" \
+            || { echo "Error: bundled libcrypto.so.3 is not OpenSSL 3.5" >&2; exit 1; }
+          grep -aq SSL_set_quic_tls_cbs "$lib/libssl.so.3" \
+            || { echo "Error: bundled libssl.so.3 has no QUIC TLS API" >&2; exit 1; }
+          # libtorrent is linked static into emulecored
+          if ls "$lib"/libtorrent-rasterbar* >/dev/null 2>&1; then
+            echo "Error: libtorrent-rasterbar bundled as a shared lib" >&2; exit 1
+          fi
+          if [ "$RESOLVER" = true ] && [ ! -s "$RUNNER_TEMP/verify/eMuleQt/resolver.zip" ]; then
+            echo "Error: resolver.zip missing from the tarball" >&2; exit 1
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: eMuleQt-v${{ env.APP_VERSION }}-linux-x86_64
+          path: build/eMuleQt-v*-linux-x86_64.tar.gz
+          # Default is 'warn', which would leave the job green with no artifact
+          # if the bundle script produced nothing.
+          if-no-files-found: error
+
+      # Deliberately NOT named eMuleQt-v*: release.yml downloads that pattern and
+      # publishes everything it finds, and the symbols do not belong in the public
+      # release assets. A stall/crash frame "emulecored.bin(+0xaf1e59)" resolves with
+      # addr2line -f -C -e emulecored.debug 0xaf1e59 (match the build-id first).
+      - name: Upload debug symbols
+        if: env.KEEP_DEBUG_SYMBOLS == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: debug-symbols-linux-x86_64-v${{ env.APP_VERSION }}
+          path: build/symbols/**
+          if-no-files-found: error
+          retention-days: 90
+
+  # The build host has every lib. A headless server does not: v0.7.46 cores died
+  # there without libdrm.so.2. Fails the called workflow, so release.yml stops.
+  smoke:
+    name: Start on a bare Debian
+    needs: build
+    runs-on: ubuntu-24.04
+    container: debian:13
+    timeout-minutes: 20
+    steps:
+      # Only what the bundle leaves to the system on purpose, see bundle-linux.sh
+      - name: Install base libraries
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          for try in 1 2 3; do
+            apt-get update && apt-get install -y --no-install-recommends \
+              libgl1 libegl1 libx11-6 libx11-xcb1 libxcb1 \
+              libfontconfig1 libfreetype6 libcom-err2 libgpg-error0 && break
+            [ "$try" = 3 ] && { echo "apt install failed 3 times"; exit 1; }
+            echo "apt install failed, retry $try/2"; sleep 30
+          done
+          # Mesa pulls it in; a host with another GL driver has none
+          find /usr/lib/ -name 'libdrm.so.2*' -delete
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: eMuleQt-v${{ needs.build.outputs.version }}-linux-x86_64
+          path: in
+
+      # --version: the loader resolves every linked lib, no network
+      - name: Start the bundled binaries
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          LC_ALL: C.UTF-8
+        run: |
+          mkdir bundle
+          tar xzf in/eMuleQt-v"$VERSION"-linux-x86_64.tar.gz -C bundle
+          for bin in emulecored emuleqt-mcp; do
+            timeout 120 "bundle/eMuleQt/$bin" --version \
+              || { echo "::error::$bin does not start on a bare Debian"; exit 1; }
+          done

@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>English</string>
+	<key>CFBundleExecutable</key>
+	<string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+	<key>CFBundleGetInfoString</key>
+	<string>${MACOSX_BUNDLE_INFO_STRING}</string>
+	<key>CFBundleIconFile</key>
+	<string>${MACOSX_BUNDLE_ICON_FILE}</string>
+	<key>CFBundleIdentifier</key>
+	<string>${MACOSX_BUNDLE_GUI_IDENTIFIER}</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<!-- Finder, Chrome's "Open …?" link dialog etc. show the bundle file name
+	     (emuleqt) unless it is localized: this must match the file name, and
+	     en.lproj/InfoPlist.strings gives "eMuleQt". -->
+	<key>CFBundleDisplayName</key>
+	<string>emuleqt</string>
+	<key>LSHasLocalizedDisplayName</key>
+	<true/>
+	<key>CFBundleName</key>
+	<string>${MACOSX_BUNDLE_BUNDLE_NAME}</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>${MACOSX_BUNDLE_SHORT_VERSION_STRING}</string>
+	<key>CFBundleVersion</key>
+	<string>${MACOSX_BUNDLE_BUNDLE_VERSION}</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>${MACOSX_BUNDLE_COPYRIGHT}</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>LSMinimumSystemVersion</key>
+	<string>${EMULE_MACOS_MIN_VERSION}</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>NZB Usenet Index File</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>nzb</string>
+			</array>
+			<key>CFBundleTypeMIMETypes</key>
+			<array>
+				<string>application/x-nzb</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<!-- Alternate, not Owner: a dedicated NZB client on the same machine
+			     keeps priority, and the user can still pick us explicitly. -->
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>BitTorrent File</string>
+			<!-- .torrent files show the app (tray) donkey while we are the handler -->
+			<key>CFBundleTypeIconFile</key>
+			<string>Mule.icns</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>torrent</string>
+			</array>
+			<key>CFBundleTypeMIMETypes</key>
+			<array>
+				<string>application/x-bittorrent</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<!-- Alternate, as for NZB: a dedicated torrent client keeps priority. -->
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<dict>
+			<!-- An ed3k folder (a set's manifest), as a .torrent: ours alone. -->
+			<key>CFBundleTypeName</key>
+			<string>ed3k Folder</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>ed3kset</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+		</dict>
+		<dict>
+			<!-- Goes with the ed2k links (Options → General). Alternate: another
+			     eMule on the same machine keeps it until the user asks. -->
+			<key>CFBundleTypeName</key>
+			<string>eMule Collection</string>
+			<key>CFBundleTypeIconFile</key>
+			<string>Mule.icns</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>emulecollection</string>
+			</array>
+			<key>CFBundleTypeMIMETypes</key>
+			<array>
+				<string>application/x-emulecollection</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<dict>
+			<!-- Link container (JDownloader's DLC): the Hoster tab. Claimed only when
+			     Options → ed3k → Hoster asks for it (default off). -->
+			<key>CFBundleTypeName</key>
+			<string>DLC Link Container</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>dlc</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>eD2K Link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ed2k</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- eD2K magnets (urn:ed2k) still go to Transfers; BitTorrent ones
+			     (urn:btih/btmh) to Torrents — see utils/TorrentLinks.h. -->
+			<key>CFBundleURLName</key>
+			<string>Magnet Link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>magnet</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- Claimed with ed2k (Options → General). ed3k:file?…bt= (a torrent
+			     as a file set) goes to Torrents. -->
+			<key>CFBundleURLName</key>
+			<string>eD3K Link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ed3k</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

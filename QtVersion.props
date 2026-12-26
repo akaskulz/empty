@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="QtSettings">
+    <QtInstall>6.12.1_msvc2022_64</QtInstall>
+  </PropertyGroup>
+  <!-- BitTorrent: the one switch for every project, as CMake EMULE_BITTORRENT.
+       On by default (vcpkg libtorrent >= 2.1); off with msbuild /p:EmuleBitTorrent=false -->
+  <PropertyGroup Label="BitTorrent">
+    <EmuleBitTorrent Condition="'$(EmuleBitTorrent)'==''">true</EmuleBitTorrent>
+    <EmuleBtDefines Condition="'$(EmuleBitTorrent)'=='true'">EMULE_HAVE_BITTORRENT=1;TORRENT_USE_OPENSSL;TORRENT_USE_LIBCRYPTO;TORRENT_SSL_PEERS;BOOST_ASIO_NO_DEPRECATED;BOOST_ASIO_ENABLE_CANCELIO;BOOST_SYSTEM_USE_UTF8;TORRENT_LINKING_SHARED;TORRENT_ABI_VERSION=100;</EmuleBtDefines>
+    <!-- vcpkg debug libtorrent is built with asserts: other class layout, must match -->
+    <EmuleBtDefines Condition="'$(EmuleBitTorrent)'=='true' AND '$(Configuration)'=='Debug'">$(EmuleBtDefines)TORRENT_USE_ASSERTS;</EmuleBtDefines>
+    <EmuleBtLibs Condition="'$(EmuleBitTorrent)'=='true'">emulebt.lib;torrent-rasterbar.lib;</EmuleBtLibs>
+  </PropertyGroup>
+  <!-- ed3k (packmule, Rust): the one switch, as CMake EMULE_ED3K. On when libs\packmule
+       exists (a separate repo); off with msbuild /p:EmuleEd3k=false. Needs cargo on PATH:
+       emuleed3k.vcxproj builds packmule_ffi.lib (always cargo release) in a pre-build step.
+       Not in the .sln build when off: build emulecored without the emuleed3k project. -->
+  <PropertyGroup Label="Ed3k">
+    <EmuleEd3k Condition="'$(EmuleEd3k)'=='' AND Exists('$(MSBuildThisFileDirectory)libs\packmule\Cargo.toml')">true</EmuleEd3k>
+    <EmuleEd3k Condition="'$(EmuleEd3k)'==''">false</EmuleEd3k>
+    <EmulePackmuleTargetDir>$(MSBuildThisFileDirectory)libs\packmule\target\emuleqt-msbuild</EmulePackmuleTargetDir>
+    <EmuleEd3kDefines Condition="'$(EmuleEd3k)'=='true'">EMULE_HAVE_ED3K=1;ED3K_HPP_EXTERN_EVENTS;</EmuleEd3kDefines>
+    <!-- the system libraries rustc names for x86_64-pc-windows-msvc (packmule-ffi CMakeLists.txt) -->
+    <EmuleEd3kLibs Condition="'$(EmuleEd3k)'=='true'">emuleed3k.lib;$(EmulePackmuleTargetDir)\release\packmule_ffi.lib;bcrypt.lib;advapi32.lib;kernel32.lib;ntdll.lib;userenv.lib;dbghelp.lib;ole32.lib;crypt32.lib;</EmuleEd3kLibs>
+  </PropertyGroup>
+  <!-- QUIC NAT-T: always on, as CMake EMULE_QUIC_NATT. vcpkg ngtcp2[openssl],
+       dynamic on x64-windows: import libs, no NGTCP2_STATICLIB -->
+  <!-- Hoster resolver: JDownloader's plugins in a Java sidecar, as CMake EMULE_HOSTER_JD.
+       Off leaves out the resolver, the Java runtime lookup and the Hoster window -->
+  <PropertyGroup Label="HosterJd">
+    <EmuleHosterJd Condition="'$(EmuleHosterJd)'==''">true</EmuleHosterJd>
+    <EmuleHosterJdDefines Condition="'$(EmuleHosterJd)'=='true'">EMULE_HAVE_HOSTER_JD=1;</EmuleHosterJdDefines>
+  </PropertyGroup>
+  <!-- tests/vs Debug: no PDB, as CMake EMULE_TEST_PDB (up to 500 MB each, 370 tests).
+       On to debug a test: msbuild /p:EmuleTestPdb=true, or set it here -->
+  <PropertyGroup Label="Tests">
+    <!-- the switches for the tests' own moc call -->
+    <EmuleBtMoc Condition="'$(EmuleBitTorrent)'=='true'">-DEMULE_HAVE_BITTORRENT=1</EmuleBtMoc>
+    <EmuleEd3kMoc Condition="'$(EmuleEd3k)'=='true'">-DEMULE_HAVE_ED3K=1</EmuleEd3kMoc>
+    <EmuleHosterJdMoc Condition="'$(EmuleHosterJd)'=='true'">-DEMULE_HAVE_HOSTER_JD=1</EmuleHosterJdMoc>
+    <EmuleTestPdb Condition="'$(EmuleTestPdb)'==''">false</EmuleTestPdb>
+  </PropertyGroup>
+  <PropertyGroup Label="QuicNatT">
+    <EmuleQuicDefines>EMULE_HAVE_QUIC_NATT=1;</EmuleQuicDefines>
+    <EmuleQuicLibs>ngtcp2_crypto_ossl.lib;ngtcp2.lib;delayimp.lib;</EmuleQuicLibs>
+  </PropertyGroup>
+  <!-- MSBuild has no generated config.h: Types.h uses config_win.h. Needed since
+       vcpkg par2-turbo installs its own config.h into include\ (shadows __has_include).
+       Dev dirs as cmake/CompilerSettings.cmake (EMULE_SEED_FROM_SOURCE_TREE): config from
+       the source tree; lang empty, MSBuild's .qm output is not the CMake build-tree layout -->
+  <PropertyGroup Label="EmuleMsBuild">
+    <EmuleSourceConfigDir>$(MSBuildThisFileDirectory.Replace('\','/'))data/config</EmuleSourceConfigDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Label="EmuleMsBuild">
+    <ClCompile>
+      <PreprocessorDefinitions>EMULE_MSBUILD;EMULE_SOURCE_CONFIG_DIR="$(EmuleSourceConfigDir)";EMULE_DEV_LANG_DIR="";%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <!-- As cmake/Ngtcp2.cmake: an old libssl must cost QUIC NAT-T only, not the start (#206) -->
+  <ItemDefinitionGroup Label="QuicNatTDelayLoad">
+    <Link>
+      <DelayLoadDLLs>ngtcp2_crypto_ossl.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
+      <AdditionalOptions>/IGNORE:4199 %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>

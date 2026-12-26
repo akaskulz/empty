@@ -1,0 +1,301 @@
+name: macOS CI
+
+# Apple silicon (arm64). Intel Macs are built by macos-intel.yml, a copy of this
+# file that goes away when Intel support does -- keep the two in step until then.
+#
+# Tag pushes are handled by release.yml, which calls this workflow -- do not add a
+# push/tags trigger here or a tag would build twice.
+on:
+  workflow_call:
+    inputs:
+      geoip:
+        description: Ship the GeoLite2-Country database from release.yml's geoip-db artifact
+        type: boolean
+        default: false
+      resolver:
+        description: Ship the hoster resolver from release.yml's resolver-zip artifact
+        type: boolean
+        default: false
+      ref:
+        description: Commit to build; release.yml passes the tag, since its run is on main
+        type: string
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Debug symbols per OS (repo variable KEEP_DEBUG_SYMBOLS_{OS} = 'false' turns it off):
+  # build with debug info and keep it as a private artifact (debug-symbols-*), so a
+  # stall/crash stack from a released build can be symbolised. Default on.
+  KEEP_DEBUG_SYMBOLS: ${{ vars.KEEP_DEBUG_SYMBOLS_MACOS || 'true' }}
+  # ed3k: packmule is the private ModderMule/packmule; without the secret
+  # (forks, 3rd party) it is skipped and EMULE_ED3K turns itself off
+  HAS_PACKMULE_TOKEN: ${{ secrets.PACKMULE_TOKEN != '' }}
+  # Oldest macOS the app runs on; 14.4 is the floor of the Qt 6.12 binaries.
+  # Read by CMake, clang, scripts/build-macos-deps.sh and, as a hard check, by
+  # scripts/bundle-macos.sh.  Unset, everything is built for the runner's own
+  # macOS -- v0.5.6 needed macOS 26 that way.
+  MACOSX_DEPLOYMENT_TARGET: "14.4"
+  BUILD_ARCH: arm64
+  PROTOC_VERSION: "36.2"
+  PROTOC_SHA256: 83d0dc80672f53486f54299bca6177159f9cad1fd54d4d3143eeea53c4423e1b
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}   # empty = the run's own commit
+          submodules: true   # external/enodemeta: .proto + test vectors
+
+      # libs/packmule stays gitignored; the commit is pinned in scripts/packmule.ref
+      - name: Read packmule ref
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: echo "PACKMULE_REF=$(tr -d '[:space:]' < scripts/packmule.ref)" >> "$GITHUB_ENV"
+
+      - name: Checkout packmule
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: ModderMule/packmule
+          ref: ${{ env.PACKMULE_REF }}
+          token: ${{ secrets.PACKMULE_TOKEN }}
+          path: libs/packmule
+          persist-credentials: false
+
+      # packmule rust-version 1.98; cargo builds for the runner's own CPU, which is
+      # BUILD_ARCH here (a cross build would need a --target and another lib path)
+      - name: Install Rust
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+
+      - name: Cache cargo
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/packmule-ffi/cargo
+          key: cargo-macos-${{ env.BUILD_ARCH }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}-${{ hashFiles('scripts/packmule.ref', 'libs/packmule/Cargo.lock') }}
+          restore-keys: cargo-macos-${{ env.BUILD_ARCH }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}-
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.1"
+          arch: clang_64
+          modules: qthttpserver qtwebsockets qtmultimedia qtgrpc   # qtgrpc ships QtProtobuf
+          cache: true
+
+      - name: Install build tools
+        run: command -v ninja || brew install ninja
+
+      # protoc for qt_add_protobuf.  The official binary rather than Homebrew's:
+      # the configure step below hides Homebrew from CMake.
+      - name: Install protoc
+        run: |
+          set -euo pipefail
+          zip="protoc-${PROTOC_VERSION}-osx-universal_binary.zip"
+          curl -fsSL --retry 8 --retry-delay 15 --retry-all-errors -o "$RUNNER_TEMP/$zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/$zip"
+          echo "${PROTOC_SHA256}  $RUNNER_TEMP/$zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/protoc/bin/protoc" --version
+
+      # Static OpenSSL, zstd, lz4 and ngtcp2 built for MACOSX_DEPLOYMENT_TARGET, plus Boost
+      # headers for the static libtorrent (FetchContent).  Homebrew's copies are built
+      # for the runner's macOS and must not reach the bundle.
+      - name: Restore static dependencies
+        id: deps-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/macos-deps
+          key: macos-deps-${{ env.BUILD_ARCH }}-${{ env.MACOSX_DEPLOYMENT_TARGET }}-${{ hashFiles('scripts/build-macos-deps.sh') }}
+
+      - name: Build static dependencies
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        run: scripts/build-macos-deps.sh "$BUILD_ARCH" "$RUNNER_TEMP/macos-deps"
+
+      - name: Set up ccache
+        # brew install inside the action hung ~2 h on macos-26-intel (v0.8.15)
+        timeout-minutes: 10
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
+        uses: hendrikmuhs/ccache-action@v1
+        with:
+          # Not plain "macos": restore matches by prefix, and that picked up the
+          # newer macos-intel cache (v0.6.2: 26% hits).
+          key: macos-arm64
+          max-size: 1G   # default 500M; repo cache quota 10G shared by all jobs
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=${{ env.KEEP_DEBUG_SYMBOLS == 'true' && 'RelWithDebInfo' || 'Release' }}
+          -DEMULE_RELEASE_DEBUG_INFO=${{ env.KEEP_DEBUG_SYMBOLS == 'true' && 'ON' || 'OFF' }}
+          -DCMAKE_OSX_ARCHITECTURES="$BUILD_ARCH"
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR;$RUNNER_TEMP/macos-deps"
+          -DCMAKE_IGNORE_PREFIX_PATH="/opt/homebrew;/usr/local"
+          -DOPENSSL_ROOT_DIR="$RUNNER_TEMP/macos-deps"
+          -DOPENSSL_USE_STATIC_LIBS=ON
+          -DEMULE_BITTORRENT=ON
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DEMULE_BUILD_TESTS=OFF
+          -DEMULE_SEED_FROM_SOURCE_TREE=OFF
+
+      # a failed fetch or a missing cargo would ship without ed3k, silently
+      - name: Check ed3k is configured
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: |
+          grep -q '^EMULE_ED3K_ACTIVE:INTERNAL=ON' build/CMakeCache.txt \
+            || { echo "::error::packmule was fetched but EMULE_ED3K is off"; exit 1; }
+
+      - name: Build
+        run: cmake --build build --parallel 2
+
+#      - name: Run tests
+#        continue-on-error: true
+#        env:
+#          QT_QPA_PLATFORM: offscreen
+#        run: ctest --test-dir build --output-on-failure --parallel
+
+      - name: Get version
+        run: |
+          VERSION=$(grep -m1 '^ *VERSION [0-9]' CMakeLists.txt | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      # Release builds only: release.yml downloads the database once and hands it
+      # to all three platforms; the bundlers copy data/config wholesale.
+      - name: Fetch GeoLite2-Country database
+        if: ${{ inputs.geoip }}
+        uses: actions/download-artifact@v8
+        with:
+          name: geoip-db
+          path: data/config
+
+      # Release builds only: scripts/publish-release.sh builds it from JD's sources,
+      # release.yml checks it against the tag; bundle-macos.sh's default path
+      - name: Fetch hoster resolver
+        if: ${{ inputs.resolver }}
+        uses: actions/download-artifact@v8
+        with:
+          name: resolver-zip
+          path: build/hoster-resolver
+
+      # Before Bundle: macdeployqt strips the GUI binary, and with it the debug map
+      # dsymutil needs. The UUID survives, so this dSYM still fits the shipped app.
+      - name: Generate GUI dSYM
+        if: env.KEEP_DEBUG_SYMBOLS == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p build/symbols
+          dsymutil build/src/gui/emuleqt.app/Contents/MacOS/emuleqt \
+            -o build/symbols/emuleqt.dSYM 2>&1 | tee build/dsymutil.log
+          # only a warning to dsymutil, which exits 0 with an empty dSYM
+          if grep -q 'no debug symbols' build/dsymutil.log; then
+            echo "::error::emuleqt has no debug symbols, its dSYM would be empty"
+            exit 1
+          fi
+
+      - name: Bundle
+        run: scripts/bundle-macos.sh --dmg build
+
+      - name: Check hoster resolver is bundled
+        if: ${{ inputs.resolver }}
+        run: test -s build/src/gui/emuleqt.app/Contents/Resources/resolver.zip || { echo "::error::resolver.zip missing from the app"; exit 1; }
+
+      # The bundle scripts check that the files are there; this checks that the
+      # shipped bridge starts, i.e. finds its libraries inside the bundle.
+      - name: Smoke-test the bundled MCP bridge
+        run: build/src/gui/emuleqt.app/Contents/MacOS/emuleqt-mcp --version
+
+      # bundle-macos.sh checks every file against the app's own CPU; this checks
+      # the app's CPU is the one this workflow is meant to ship.
+      - name: Check architecture
+        run: |
+          set -euo pipefail
+          for name in emuleqt emulecored emuleqt-mcp; do
+            archs="$(lipo -archs "build/src/gui/emuleqt.app/Contents/MacOS/$name")"
+            echo "$name: $archs"
+            if [ "$archs" != "$BUILD_ARCH" ]; then
+              echo "::error::$name is [$archs], expected $BUILD_ARCH"
+              exit 1
+            fi
+          done
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: eMuleQt-v${{ env.APP_VERSION }}-macOS-${{ env.BUILD_ARCH }}
+          path: build/eMuleQt-v*-macOS-${{ env.BUILD_ARCH }}.dmg
+          # Default is 'warn', which would leave the job green with no artifact
+          # if the bundle script produced nothing.
+          if-no-files-found: error
+
+      # A dSYM binds to its binary by LC_UUID, and on Mach-O the -g debug info
+      # lives in the .o files, not the linked binary -- the binary only carries a
+      # debug map of N_OSO stubs pointing at object files that die with the
+      # runner.  Without this step a crash report from a released .dmg
+      # symbolicates to function names only, with no line numbers, which made
+      # EMULE_RELEASE_DEBUG_INFO pointless for released macOS builds.
+      #
+      # Runs AFTER Bundle on purpose: bundle-macos.sh copies the helpers into the
+      # .app and then rewrites them with install_name_tool and re-signs them. Only
+      # those copies ship, so the dSYMs are generated from them. The GUI's was made
+      # before Bundle (see there); its UUID is checked here against the shipped one.
+      - name: Generate dSYMs
+        if: env.KEEP_DEBUG_SYMBOLS == 'true'
+        run: |
+          set -euo pipefail
+
+          APP="build/src/gui/emuleqt.app/Contents/MacOS"
+          mkdir -p build/symbols
+
+          for name in emulecored emuleqt-mcp; do
+            dsymutil "$APP/$name" -o "build/symbols/$name.dSYM" 2>&1 | tee build/dsymutil.log
+            if grep -q 'no debug symbols' build/dsymutil.log; then
+              echo "::error::$name has no debug symbols, its dSYM would be empty"
+              exit 1
+            fi
+          done
+
+          # dsymutil exits 0 even when it silently fails to find its object
+          # files, so assert the result instead of assuming it: a dSYM whose UUID
+          # does not match the shipped binary can never symbolicate a crash from
+          # it.  Format is "UUID: <uuid> (<arch>) <path>".
+          for name in emuleqt emulecored emuleqt-mcp; do
+            bin_uuid=$(dwarfdump --uuid "$APP/$name" | awk '{print $2}')
+            sym_uuid=$(dwarfdump --uuid "build/symbols/$name.dSYM" | awk '{print $2}')
+            if [ "$bin_uuid" != "$sym_uuid" ]; then
+              echo "::error::dSYM UUID mismatch for $name: binary $bin_uuid, dSYM $sym_uuid"
+              exit 1
+            fi
+            # Logged so a future crash report can be matched to this build
+            # without downloading the artifact.
+            echo "OK: $name $bin_uuid"
+          done
+
+      # Deliberately NOT named eMuleQt-v*: release.yml downloads that pattern and
+      # publishes everything it finds, and the symbols do not belong in the public
+      # release assets.
+      - name: Upload debug symbols
+        if: env.KEEP_DEBUG_SYMBOLS == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: debug-symbols-macos-${{ env.BUILD_ARCH }}-v${{ env.APP_VERSION }}
+          path: build/symbols/**
+          if-no-files-found: error
+          retention-days: 90

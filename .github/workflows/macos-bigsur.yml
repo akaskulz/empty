@@ -1,0 +1,97 @@
+name: macOS Big Sur Intel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+  BUILD_ARCH: x86_64
+  PROTOC_VERSION: "28.3"
+  PROTOC_SHA256: 52df502b263da20f3311b23b5c6553d10cc25c6ebb85df381d80a2806b6a698b
+
+jobs:
+  build:
+    runs-on: macos-26-intel   # Xcode 26, needed for std::jthread
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fetch public submodules
+        run: |
+          set -euo pipefail
+          fetch() {
+            [ -f "$1/$3" ] && return 0
+            rm -rf "$1"; git init -q "$1"
+            git -C "$1" fetch -q --depth 1 "$2" "$4"
+            git -C "$1" checkout -q FETCH_HEAD
+          }
+          fetch external/specialdlp https://github.com/ModderMule/specialdlp CMakeLists.txt 3500f94753c4f802293b3ae96b6b6fe5747c3586
+          fetch external/enodemeta https://github.com/ModderMule/enodemeta README.md 3a5573501443c4726e35913864e0482015536b4d
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.7.3"
+          arch: clang_64
+          modules: qthttpserver qtwebsockets qtmultimedia qtgrpc
+
+      # The macOS 26 SDK has no AGL framework, which Qt 6.7 still asks for
+      - name: Drop AGL from Qt
+        run: sed -i '' '/AGL/d' "$QT_ROOT_DIR/lib/cmake/Qt6/FindWrapOpenGL.cmake"
+
+      - name: Install ninja
+        run: command -v ninja || brew install ninja
+
+      # eMule Qt needs the 6.8 HTTP server API; build that module on top of Qt 6.7
+      - name: Build QtHttpServer 6.8 for Qt 6.7
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/qthttpserver"
+          git clone -q --depth 1 -b v6.8.3 https://github.com/qt/qthttpserver "$src"
+          sed -i '' 's/6\.8\.3/6.7.3/' "$src/.cmake.conf"
+          git -C "$src" apply "$GITHUB_WORKSPACE/scripts/qthttpserver-qt67.patch"
+          cmake -S "$src" -B "$src/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DCMAKE_INSTALL_PREFIX="$QT_ROOT_DIR" \
+            -DCMAKE_OSX_ARCHITECTURES="$BUILD_ARCH" \
+            -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF
+          cmake --build "$src/build"
+          cmake --install "$src/build"
+
+      - name: Install protoc
+        run: |
+          set -euo pipefail
+          zip="protoc-${PROTOC_VERSION}-osx-universal_binary.zip"
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/$zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/$zip"
+          echo "${PROTOC_SHA256}  $RUNNER_TEMP/$zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+
+      - name: Build static dependencies
+        run: bash scripts/build-macos-deps.sh "$BUILD_ARCH" "$RUNNER_TEMP/macos-deps"
+
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="$BUILD_ARCH"
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR;$RUNNER_TEMP/macos-deps"
+          -DCMAKE_IGNORE_PREFIX_PATH="/opt/homebrew;/usr/local"
+          -DOPENSSL_ROOT_DIR="$RUNNER_TEMP/macos-deps"
+          -DOPENSSL_USE_STATIC_LIBS=ON
+          -DEMULE_BITTORRENT=ON
+          -DEMULE_BUILD_TESTS=OFF
+          -DEMULE_SEED_FROM_SOURCE_TREE=OFF
+
+      - name: Build
+        run: cmake --build build --parallel 3
+
+      - name: Bundle
+        run: bash scripts/bundle-macos.sh --dmg build
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: eMuleQt-BigSur-x86_64
+          path: build/eMuleQt-v*-macOS-x86_64.dmg
+          if-no-files-found: error

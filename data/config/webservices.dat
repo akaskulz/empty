@@ -1,0 +1,24 @@
+#########################################
+# Webservices Configuration File 
+# input one service per line 
+# 
+# Format: Name,URL
+#
+# Placeholders
+# ------------
+# #filename       -> name of the file
+# #cleanfilename  -> cleaned up name of the file
+# #name           -> name of the file without extension
+# #cleanname      -> cleaned up name of the file without extension
+# #hashid         -> hashid of the file
+# #ed3kroot       -> ed3k root of the file (64 hex)
+# #filesize       -> size of the file
+#
+# Example 
+# -------
+# eMule Qt Homepage,https://emule-qt.org
+# Testservice,http://www.webservice.com/search?p=ed2k:#filesize:#hashid
+#
+# Comment lines begin with # or /
+
+eMule Qt Homepage,https://emule-qt.org

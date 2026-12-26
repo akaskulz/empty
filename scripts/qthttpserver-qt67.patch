@@ -1,0 +1,41 @@
+diff --git a/src/httpserver/qhttpserverrequest.cpp b/src/httpserver/qhttpserverrequest.cpp
+index ae0846b..f64f56e 100644
+--- a/src/httpserver/qhttpserverrequest.cpp
++++ b/src/httpserver/qhttpserverrequest.cpp
+@@ -683,12 +683,14 @@ QHttpServerRequest::Method QHttpServerRequest::method() const
+ */
+ const QHttpHeaders &QHttpServerRequest::headers() const &
+ {
+-    return d->parser.headers();
++    // Qt 6.7: the parser still returns a list of pairs
++    d->compatHeaders = QHttpHeaders::fromListOfPairs(d->parser.headers());
++    return d->compatHeaders;
+ }
+ 
+ QHttpHeaders QHttpServerRequest::headers() &&
+ {
+-    return std::move(d->parser).headers();
++    return QHttpHeaders::fromListOfPairs(d->parser.headers());
+ }
+ 
+ /*!
+diff --git a/src/httpserver/qhttpserverrequest_p.h b/src/httpserver/qhttpserverrequest_p.h
+index a51e3ab..a01c5a8 100644
+--- a/src/httpserver/qhttpserverrequest_p.h
++++ b/src/httpserver/qhttpserverrequest_p.h
+@@ -5,6 +5,7 @@
+ #define QHTTPSERVERREQUEST_P_H
+ 
+ #include <QtHttpServer/qhttpserverrequest.h>
++#include <QtNetwork/qhttpheaders.h>
+ #include <QtNetwork/private/qhttpheaderparser_p.h>
+ #include <QtCore/private/qbytedata_p.h>
+ 
+@@ -47,6 +48,7 @@ public:
+     QUrl url;
+     QHttpServerRequest::Method method;
+     QHttpHeaderParser parser;
++    mutable QHttpHeaders compatHeaders;
+ 
+     bool parseRequestLine(QByteArrayView line);
+     qsizetype readRequestLine(QIODevice *socket);

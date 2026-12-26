@@ -1,0 +1,180 @@
+name: Docker image
+
+# Builds docker/emuleqt/Dockerfile for amd64 and arm64 on native runners and
+# pushes one multi-arch image to GHCR. release.yml calls this with the version
+# (tags X.Y.Z, X.Y, latest); a manual run from main pushes `edge`.
+# With the DOCKERHUB_USERNAME + DOCKERHUB_TOKEN secrets the same tags are copied to
+# docker.io/<user>/emuleqt (Synology/QNAP container UIs only search Docker Hub).
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to build; release.yml passes the tag
+        type: string
+        default: ''
+      version:
+        description: Release version X.Y.Z; empty = edge
+        type: string
+        default: ''
+      geoip:
+        description: Ship the GeoLite2-Country database from release.yml's geoip-db artifact
+        type: boolean
+        default: false
+      resolver:
+        description: Ship the hoster resolver from release.yml's resolver-zip artifact
+        type: boolean
+        default: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # ed3k: packmule is the private ModderMule/packmule; without the secret
+  # (forks, 3rd party) it is skipped and EMULE_ED3K turns itself off
+  HAS_PACKMULE_TOKEN: ${{ secrets.PACKMULE_TOKEN != '' }}
+  HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_TOKEN != '' && secrets.DOCKERHUB_USERNAME != '' }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+            arch: amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}   # empty = the run's own commit
+          submodules: true          # external/enodemeta, external/specialdlp
+
+      # libs/packmule stays gitignored; the commit is pinned in scripts/packmule.ref.
+      # The Dockerfile has Rust and builds it from the context
+      - name: Read packmule ref
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        run: echo "PACKMULE_REF=$(tr -d '[:space:]' < scripts/packmule.ref)" >> "$GITHUB_ENV"
+
+      - name: Checkout packmule
+        if: env.HAS_PACKMULE_TOKEN == 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: ModderMule/packmule
+          ref: ${{ env.PACKMULE_REF }}
+          token: ${{ secrets.PACKMULE_TOKEN }}
+          path: libs/packmule
+          persist-credentials: false
+
+      - name: Fetch GeoLite2-Country database
+        if: ${{ inputs.geoip }}
+        uses: actions/download-artifact@v8
+        with:
+          name: geoip-db
+          path: data/config
+
+      # the Dockerfile hands it to bundle-linux.sh
+      - name: Fetch hoster resolver
+        if: ${{ inputs.resolver }}
+        uses: actions/download-artifact@v8
+        with:
+          name: resolver-zip
+          path: hoster-resolver
+
+      - name: Image name
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/emuleqt" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/emuleqt/Dockerfile
+          platforms: ${{ matrix.platform }}
+          build-args: |
+            VERSION=${{ inputs.version || 'edge' }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=docker-${{ matrix.arch }}
+          cache-to: type=gha,scope=docker-${{ matrix.arch }},mode=max
+
+      - name: Export digest
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          digest="${{ steps.build.outputs.digest }}"
+          touch "$RUNNER_TEMP/digests/${digest#sha256:}"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: docker-digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: Push multi-arch manifest
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: docker-digest-*
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: docker/login-action@v3
+        if: env.HAS_DOCKERHUB == 'true'
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Create manifest list
+        env:
+          VERSION: ${{ inputs.version }}
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/emuleqt"
+          images=("$IMAGE")
+          # imagetools copies the blobs from ghcr.io to Docker Hub
+          if [ "$HAS_DOCKERHUB" = true ]; then images+=("docker.io/${HUB_USER,,}/emuleqt"); fi
+          tags=()
+          for img in "${images[@]}"; do
+            if [ -n "$VERSION" ]; then
+              tags+=(-t "$img:$VERSION" -t "$img:${VERSION%.*}" -t "$img:latest")
+            else
+              tags+=(-t "$img:edge")
+            fi
+          done
+          sources=()
+          for d in *; do sources+=("$IMAGE@sha256:$d"); done
+          docker buildx imagetools create "${tags[@]}" "${sources[@]}"
+          for img in "${images[@]}"; do
+            docker buildx imagetools inspect "$img:${VERSION:-edge}"
+            echo "Pushed \`$img:${VERSION:-edge}\` (amd64, arm64)" >> "$GITHUB_STEP_SUMMARY"
+          done

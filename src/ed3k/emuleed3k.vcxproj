@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <!-- ed3k (packmule): built only with EmuleEd3k (QtVersion.props); see docs/ed3k-module.md -->
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{1C170FEE-EBD2-54F0-9048-AA6C9F7FE73A}</ProjectGuid>
+    <RootNamespace>emuleed3k</RootNamespace>
+    <Keyword>QtVS_v304</Keyword>
+    <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.26100.0</WindowsTargetPlatformMinVersion>
+    <QtMsBuild Condition="'$(QtMsBuild)'=='' OR !Exists('$(QtMsBuild)\qt.targets')">$(MSBuildProjectDirectory)\QtMsBuild</QtMsBuild>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <PlatformToolset>v145</PlatformToolset>
+    <OutputDirectory>..\..\bin\release\</OutputDirectory>
+    <ATLMinimizesCRunTimeLibraryUsage>false</ATLMinimizesCRunTimeLibraryUsage>
+    <CharacterSet>NotSet</CharacterSet>
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <IntermediateDirectory>release\</IntermediateDirectory>
+    <PrimaryOutput>emuleed3k</PrimaryOutput>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <PlatformToolset>v145</PlatformToolset>
+    <OutputDirectory>..\..\bin\debug\</OutputDirectory>
+    <ATLMinimizesCRunTimeLibraryUsage>false</ATLMinimizesCRunTimeLibraryUsage>
+    <CharacterSet>NotSet</CharacterSet>
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <IntermediateDirectory>debug\</IntermediateDirectory>
+    <PrimaryOutput>emuleed3k</PrimaryOutput>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(QtMsBuild)\qt_defaults.props" Condition="Exists('$(QtMsBuild)\qt_defaults.props')" />
+  <Import Project="..\..\QtVersion.props" />
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <QtModules>core;gui;network;multimedia;httpserver;protobuf</QtModules>
+  </PropertyGroup>
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <QtModules>core;gui;network;multimedia;httpserver;protobuf</QtModules>
+  </PropertyGroup>
+  <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') OR !Exists('$(QtMsBuild)\Qt.props')">
+    <Message Importance="High" Text="QtMsBuild: could not locate qt.targets, qt.props; project may not build correctly." />
+  </Target>
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+    <Import Project="$(QtMsBuild)\Qt.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+    <Import Project="$(QtMsBuild)\Qt.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">..\..\bin\release\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">release\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">emuleed3k</TargetName>
+    <IgnoreImportLibrary Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</IgnoreImportLibrary>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">..\..\bin\debug\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">debug\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">emuleed3k</TargetName>
+    <IgnoreImportLibrary Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</IgnoreImportLibrary>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>GeneratedFiles\$(ConfigurationName);GeneratedFiles;.;..;..\core;..\core\GeneratedFiles\enodemeta_proto;..\usenet;..\bt;..\..\libs\packmule\crates\packmule-ffi\include;..\vcpkg_installed\x64-windows\include;release;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>-Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -permissive- -Zc:__cplusplus -Zc:externConstexpr -utf-8 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 /bigobj %(AdditionalOptions)</AdditionalOptions>
+      <AssemblerListingLocation>release\</AssemblerListingLocation>
+      <BrowseInformation>false</BrowseInformation>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <DisableSpecificWarnings>4577;4467;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <ObjectFileName>release\</ObjectFileName>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>_WINDOWS;UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;NOMINMAX;WIN32_LEAN_AND_MEAN;$(EmuleBtDefines)$(EmuleHosterJdDefines)EMULE_HAVE_ED3K=1;ED3K_HPP_EXTERN_EVENTS;NDEBUG;QT_NO_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessToFile>false</PreprocessToFile>
+      <ProgramDataBaseFileName>
+      </ProgramDataBaseFileName>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WarningLevel>Level3</WarningLevel>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <PreBuildEvent>
+      <Command>set CARGO_TARGET_DIR=$(EmulePackmuleTargetDir)
+cargo build --release -p packmule-ffi --manifest-path ..\..\libs\packmule\Cargo.toml</Command>
+      <Message>cargo build -p packmule-ffi</Message>
+    </PreBuildEvent>
+    <Lib>
+      <OutputFile>$(OutDir)\emuleed3k.lib</OutputFile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Lib>
+    <Midl>
+      <DefaultCharType>Unsigned</DefaultCharType>
+      <EnableErrorChecks>None</EnableErrorChecks>
+      <WarningLevel>0</WarningLevel>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WINDOWS;UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;NOMINMAX;WIN32_LEAN_AND_MEAN;$(EmuleBtDefines)$(EmuleHosterJdDefines)EMULE_HAVE_ED3K=1;ED3K_HPP_EXTERN_EVENTS;NDEBUG;QT_NO_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+    <QtMoc>
+      <CompilerFlavor>msvc</CompilerFlavor>
+      <Include>./$(Configuration)/moc_predefs.h</Include>
+      <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
+      <DynamicSource>output</DynamicSource>
+      <QtMocDir>$(Configuration)</QtMocDir>
+      <QtMocFileName>moc_%(Filename).cpp</QtMocFileName>
+    </QtMoc>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>GeneratedFiles\$(ConfigurationName);GeneratedFiles;.;..;..\core;..\core\GeneratedFiles\enodemeta_proto;..\usenet;..\bt;..\..\libs\packmule\crates\packmule-ffi\include;..\vcpkg_installed\x64-windows\include;debug;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>-Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -permissive- -Zc:__cplusplus -Zc:externConstexpr -utf-8 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 /bigobj %(AdditionalOptions)</AdditionalOptions>
+      <AssemblerListingLocation>debug\</AssemblerListingLocation>
+      <BrowseInformation>false</BrowseInformation>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <DisableSpecificWarnings>4577;4467;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <ObjectFileName>debug\</ObjectFileName>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_WINDOWS;UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;NOMINMAX;WIN32_LEAN_AND_MEAN;$(EmuleBtDefines)$(EmuleHosterJdDefines)EMULE_HAVE_ED3K=1;ED3K_HPP_EXTERN_EVENTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessToFile>false</PreprocessToFile>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WarningLevel>Level3</WarningLevel>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <PreBuildEvent>
+      <Command>set CARGO_TARGET_DIR=$(EmulePackmuleTargetDir)
+cargo build --release -p packmule-ffi --manifest-path ..\..\libs\packmule\Cargo.toml</Command>
+      <Message>cargo build -p packmule-ffi</Message>
+    </PreBuildEvent>
+    <Lib>
+      <OutputFile>$(OutDir)\emuleed3k.lib</OutputFile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Lib>
+    <Midl>
+      <DefaultCharType>Unsigned</DefaultCharType>
+      <EnableErrorChecks>None</EnableErrorChecks>
+      <WarningLevel>0</WarningLevel>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WINDOWS;UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;NOMINMAX;WIN32_LEAN_AND_MEAN;$(EmuleBtDefines)$(EmuleHosterJdDefines)EMULE_HAVE_ED3K=1;ED3K_HPP_EXTERN_EVENTS;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+    <QtMoc>
+      <CompilerFlavor>msvc</CompilerFlavor>
+      <Include>./$(Configuration)/moc_predefs.h</Include>
+      <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
+      <DynamicSource>output</DynamicSource>
+      <QtMocDir>$(Configuration)</QtMocDir>
+      <QtMocFileName>moc_%(Filename).cpp</QtMocFileName>
+    </QtMoc>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="Ed3kBootstrap.cpp" />
+    <ClCompile Include="Ed3kCredit.cpp" />
+    <ClCompile Include="Ed3kDownloads.cpp" />
+    <ClCompile Include="Ed3kDownloadsWeb.cpp" />
+    <ClCompile Include="Ed3kSearch.cpp" />
+    <ClCompile Include="Ed3kChain.cpp" />
+    <ClCompile Include="Ed3kDecline.cpp" />
+    <ClCompile Include="Ed3kDeclineUrls.cpp" />
+    <ClCompile Include="Ed3kFfiImpl.cpp" />
+    <ClCompile Include="Ed3kFilters.cpp" />
+    <ClCompile Include="Ed3kPowerShare.cpp" />
+    <ClCompile Include="Ed3kUploads.cpp" />
+    <ClCompile Include="Ed3kJdResolver.cpp" />
+    <ClCompile Include="Ed3kFfmpegTool.cpp" />
+    <ClCompile Include="Ed3kJavaRuntime.cpp" />
+    <ClCompile Include="Ed3kResolverUpdater.cpp" />
+    <ClCompile Include="Ed3kHosterJoin.cpp" />
+    <ClCompile Include="Ed3kHosterUpload.cpp" />
+    <ClCompile Include="Ed3kHosterUploadJobs.cpp" />
+    <ClCompile Include="Ed3kHosterCatalog.cpp" />
+    <ClCompile Include="Ed3kLinkGrabber.cpp" />
+    <ClCompile Include="Ed3kHosterUnpack.cpp" />
+    <ClCompile Include="Ed3kArchiveContents.cpp" />
+    <ClCompile Include="Ed3kFolderLinks.cpp" />
+    <ClCompile Include="Ed3kFolderLookup.cpp" />
+    <ClCompile Include="Ed3kAliasHelpers.cpp" />
+    <ClCompile Include="Ed3kDriveReads.cpp" />
+    <ClCompile Include="Ed3kLocalScan.cpp" />
+    <ClCompile Include="Ed3kFriends.cpp" />
+    <ClCompile Include="Ed3kRoomMedia.cpp" />
+    <ClCompile Include="Ed3kRooms.cpp" />
+    <ClCompile Include="Ed3kSets.cpp" />
+    <ClCompile Include="Ed3kPlainCopies.cpp" />
+    <ClCompile Include="Ed3kOwnSets.cpp" />
+    <ClCompile Include="Ed3kManifestFiles.cpp" />
+    <ClCompile Include="Ed3kSealedOpener.cpp" />
+    <ClCompile Include="Ed3kSetManifest.cpp" />
+    <ClCompile Include="Ed3kLive.cpp" />
+    <ClCompile Include="Ed3kLiveBroadcast.cpp" />
+    <ClCompile Include="Ed3kBlobFiles.cpp" />
+    <ClCompile Include="Ed3kLiveFiles.cpp" />
+    <ClCompile Include="Ed3kRoomDirectory.cpp" />
+    <ClCompile Include="Ed3kRoomFiles.cpp" />
+    <ClCompile Include="Ed3kPaid.cpp" />
+    <ClCompile Include="Ed3kPaidSeller.cpp" />
+    <ClCompile Include="Ed3kProxy.cpp" />
+    <ClCompile Include="Ed3kProxyBudget.cpp" />
+    <ClCompile Include="Ed3kProxyBuyer.cpp" />
+    <ClCompile Include="Ed3kProxyLinkFilter.cpp" />
+    <ClCompile Include="Ed3kProxyPlan.cpp" />
+    <ClCompile Include="Ed3kProxyStore.cpp" />
+    <ClCompile Include="Ed3kHttp.cpp" />
+    <ClCompile Include="Ed3kHide.cpp" />
+    <ClCompile Include="Ed3kJoinBase.cpp" />
+    <ClCompile Include="Ed3kKeyFile.cpp" />
+    <ClCompile Include="Ed3kLan.cpp" />
+    <ClCompile Include="Ed3kNames.cpp" />
+    <ClCompile Include="Ed3kPlumbing.cpp" />
+    <ClCompile Include="Ed3kSession.cpp" />
+    <ClCompile Include="Ed3kShared.cpp" />
+    <ClCompile Include="Ed3kHttpServe.cpp" />
+    <ClCompile Include="Ed3kMediaFiles.cpp" />
+    <ClCompile Include="Ed3kMediaSeeds.cpp" />
+    <ClCompile Include="Ed3kMediaServer.cpp" />
+    <ClCompile Include="Ed3kSiteCache.cpp" />
+    <ClCompile Include="Ed3kSiteServer.cpp" />
+    <ClCompile Include="Ed3kStore.cpp" />
+    <ClCompile Include="Ed3kCandidateFeeds.cpp" />
+    <ClCompile Include="Ed3kCandidateSearch.cpp" />
+    <ClCompile Include="Ed3kCandidates.cpp" />
+    <ClCompile Include="Ed3kEd2kJoin.cpp" />
+    <ClCompile Include="Ed3kTorrentJoin.cpp" />
+    <ClCompile Include="Ed3kUsenetJoin.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Ed3kFfi.h" />
+    <ClInclude Include="Ed3kCandidateSearch.h" />
+    <ClInclude Include="Ed3kDecline.h" />
+    <ClInclude Include="Ed3kHosterUploadJobs.h" />
+    <ClInclude Include="Ed3kDriveReads.h" />
+    <ClInclude Include="Ed3kPlumbing.h" />
+    <ClInclude Include="Ed3kStore.h" />
+    <ClInclude Include="Ed3kProxyBudget.h" />
+    <ClInclude Include="Ed3kProxyLinkFilter.h" />
+    <ClInclude Include="Ed3kProxyPlan.h" />
+    <ClInclude Include="Ed3kKeyFile.h" />
+    <ClInclude Include="Ed3kSetManifest.h" />
+    <ClInclude Include="Ed3kSiteCache.h" />
+    <ClInclude Include="Ed3kProto.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <QtMoc Include="Ed3kBootstrap.h" />
+    <QtMoc Include="Ed3kCredit.h" />
+    <QtMoc Include="Ed3kDownloads.h" />
+    <QtMoc Include="Ed3kSearch.h" />
+    <QtMoc Include="Ed3kChain.h" />
+    <QtMoc Include="Ed3kDeclineUrls.h" />
+    <QtMoc Include="Ed3kFilters.h" />
+    <QtMoc Include="Ed3kPowerShare.h" />
+    <QtMoc Include="Ed3kUploads.h" />
+    <QtMoc Include="Ed3kResolver.h" />
+    <QtMoc Include="Ed3kJdResolver.h" />
+    <QtMoc Include="Ed3kFfmpegTool.h" />
+    <QtMoc Include="Ed3kJavaRuntime.h" />
+    <QtMoc Include="Ed3kResolverUpdater.h" />
+    <QtMoc Include="Ed3kHosterJoin.h" />
+    <QtMoc Include="Ed3kHosterUpload.h" />
+    <QtMoc Include="Ed3kHosterCatalog.h" />
+    <QtMoc Include="Ed3kLinkGrabber.h" />
+    <QtMoc Include="Ed3kHosterUnpack.h" />
+    <QtMoc Include="Ed3kArchiveContents.h" />
+    <QtMoc Include="Ed3kFolderLinks.h" />
+    <QtMoc Include="Ed3kFolderLookup.h" />
+    <QtMoc Include="Ed3kAliasHelpers.h" />
+    <QtMoc Include="Ed3kLocalScan.h" />
+    <QtMoc Include="Ed3kFriends.h" />
+    <QtMoc Include="Ed3kRoomMedia.h" />
+    <QtMoc Include="Ed3kRooms.h" />
+    <QtMoc Include="Ed3kSets.h" />
+    <QtMoc Include="Ed3kPlainCopies.h" />
+    <QtMoc Include="Ed3kOwnSets.h" />
+    <QtMoc Include="Ed3kManifestFiles.h" />
+    <QtMoc Include="Ed3kSealedOpener.h" />
+    <QtMoc Include="Ed3kLive.h" />
+    <QtMoc Include="Ed3kLiveBroadcast.h" />
+    <QtMoc Include="Ed3kBlobFiles.h" />
+    <QtMoc Include="Ed3kLiveFiles.h" />
+    <QtMoc Include="Ed3kRoomDirectory.h" />
+    <QtMoc Include="Ed3kRoomFiles.h" />
+    <QtMoc Include="Ed3kPaid.h" />
+    <QtMoc Include="Ed3kPaidSeller.h" />
+    <QtMoc Include="Ed3kProxy.h" />
+    <QtMoc Include="Ed3kProxyBuyer.h" />
+    <QtMoc Include="Ed3kProxyStore.h" />
+    <QtMoc Include="Ed3kHttp.h" />
+    <QtMoc Include="Ed3kHide.h" />
+    <QtMoc Include="Ed3kJoinBase.h" />
+    <QtMoc Include="Ed3kLan.h" />
+    <QtMoc Include="Ed3kNames.h" />
+    <QtMoc Include="Ed3kSession.h" />
+    <QtMoc Include="Ed3kShared.h" />
+    <QtMoc Include="Ed3kHttpServe.h" />
+    <QtMoc Include="Ed3kMediaFiles.h" />
+    <QtMoc Include="Ed3kMediaSeeds.h" />
+    <QtMoc Include="Ed3kMediaServer.h" />
+    <QtMoc Include="Ed3kSiteServer.h" />
+    <QtMoc Include="Ed3kCandidateFeeds.h" />
+    <QtMoc Include="Ed3kCandidates.h" />
+    <QtMoc Include="Ed3kEd2kJoin.h" />
+    <QtMoc Include="Ed3kTorrentJoin.h" />
+    <QtMoc Include="Ed3kUsenetJoin.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="debug\moc_predefs.h.cbt">
+      <FileType>Document</FileType>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(QTDIR)\mkspecs\features\data\dummy.cpp;%(AdditionalInputs)</AdditionalInputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">cl -Bx"$(QTDIR)\bin\qmake.exe" -nologo -Zc:wchar_t -FS -Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -permissive- -Zc:__cplusplus -Zc:externConstexpr -Zi -MDd -std:c++latest -utf-8 -W3 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 -wd4577 -wd4467 -E $(QTDIR)\mkspecs\features\data\dummy.cpp 2&gt;NUL &gt;$(IntDir)\moc_predefs.h</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Generate moc_predefs.h</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(IntDir)\moc_predefs.h;%(Outputs)</Outputs>
+    </CustomBuild>
+    <CustomBuild Include="release\moc_predefs.h.cbt">
+      <FileType>Document</FileType>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(QTDIR)\mkspecs\features\data\dummy.cpp;%(AdditionalInputs)</AdditionalInputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">cl -Bx"$(QTDIR)\bin\qmake.exe" -nologo -Zc:wchar_t -FS -Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -permissive- -Zc:__cplusplus -Zc:externConstexpr -O2 -MD -std:c++latest -utf-8 -W3 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 -wd4577 -wd4467 -E $(QTDIR)\mkspecs\features\data\dummy.cpp 2&gt;NUL &gt;$(IntDir)\moc_predefs.h</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Generate moc_predefs.h</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(IntDir)\moc_predefs.h;%(Outputs)</Outputs>
+    </CustomBuild>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="$(QtMsBuild)\qt.targets" Condition="Exists('$(QtMsBuild)\qt.targets')" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>

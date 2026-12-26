@@ -1,0 +1,854 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{AB94E5C4-E1F3-31B4-BA89-325740E6BE5B}</ProjectGuid>
+    <RootNamespace>emulecore</RootNamespace>
+    <Keyword>QtVS_v304</Keyword>
+    <WindowsTargetPlatformVersion>10.0.26100.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.26100.0</WindowsTargetPlatformMinVersion>
+    <QtMsBuild Condition="'$(QtMsBuild)'=='' OR !Exists('$(QtMsBuild)\qt.targets')">$(MSBuildProjectDirectory)\QtMsBuild</QtMsBuild>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <PlatformToolset>v145</PlatformToolset>
+    <OutputDirectory>..\..\bin\release\</OutputDirectory>
+    <ATLMinimizesCRunTimeLibraryUsage>false</ATLMinimizesCRunTimeLibraryUsage>
+    <CharacterSet>NotSet</CharacterSet>
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <IntermediateDirectory>release\</IntermediateDirectory>
+    <PrimaryOutput>emulecore</PrimaryOutput>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <PlatformToolset>v145</PlatformToolset>
+    <OutputDirectory>..\..\bin\debug\</OutputDirectory>
+    <ATLMinimizesCRunTimeLibraryUsage>false</ATLMinimizesCRunTimeLibraryUsage>
+    <CharacterSet>NotSet</CharacterSet>
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <IntermediateDirectory>debug\</IntermediateDirectory>
+    <PrimaryOutput>emulecore</PrimaryOutput>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(QtMsBuild)\qt_defaults.props" Condition="Exists('$(QtMsBuild)\qt_defaults.props')" />
+  <Import Project="..\..\QtVersion.props" />
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <QtModules>core;gui;network;concurrent;multimedia;websockets;httpserver;protobuf;sql</QtModules>
+  </PropertyGroup>
+  <PropertyGroup Label="QtSettings" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <QtModules>core;gui;network;concurrent;multimedia;websockets;httpserver;protobuf;sql</QtModules>
+  </PropertyGroup>
+  <Target Name="QtMsBuildNotFound" BeforeTargets="CustomBuild;ClCompile" Condition="!Exists('$(QtMsBuild)\qt.targets') OR !Exists('$(QtMsBuild)\Qt.props')">
+    <Message Importance="High" Text="QtMsBuild: could not locate qt.targets, qt.props; project may not build correctly." />
+  </Target>
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+    <Import Project="$(QtMsBuild)\Qt.props" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" />
+    <Import Project="$(QtMsBuild)\Qt.props" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">..\..\bin\release\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Release|x64'">release\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">emulecore</TargetName>
+    <IgnoreImportLibrary Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</IgnoreImportLibrary>
+    <OutDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">..\..\bin\debug\</OutDir>
+    <IntDir Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">debug\</IntDir>
+    <TargetName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">emulecore</TargetName>
+    <IgnoreImportLibrary Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</IgnoreImportLibrary>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>GeneratedFiles\$(ConfigurationName);GeneratedFiles;GeneratedFiles\enodemeta_proto;.;..\..\external\specialdlp\include;..\vcpkg_installed\x64-windows\include;..\vcpkg_installed\x64-windows\include\miniupnpc;release;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>-Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -permissive- -Zc:__cplusplus -Zc:externConstexpr -utf-8 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 %(AdditionalOptions)</AdditionalOptions>
+      <AssemblerListingLocation>release\</AssemblerListingLocation>
+      <BrowseInformation>false</BrowseInformation>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <DisableSpecificWarnings>4577;4467;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <ObjectFileName>release\</ObjectFileName>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>_WINDOWS;$(EmuleBtDefines)$(EmuleEd3kDefines)$(EmuleQuicDefines)UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;QT_NO_CAST_FROM_ASCII;NOMINMAX;WIN32_LEAN_AND_MEAN;NDEBUG;QT_NO_DEBUG;QT_HTTPSERVER_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessToFile>false</PreprocessToFile>
+      <ProgramDataBaseFileName>
+      </ProgramDataBaseFileName>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WarningLevel>Level3</WarningLevel>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <ForcedIncludeFiles>pch.h</ForcedIncludeFiles>
+    </ClCompile>
+    <Lib>
+      <OutputFile>$(OutDir)\emulecore.lib</OutputFile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Lib>
+    <Midl>
+      <DefaultCharType>Unsigned</DefaultCharType>
+      <EnableErrorChecks>None</EnableErrorChecks>
+      <WarningLevel>0</WarningLevel>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WINDOWS;$(EmuleBtDefines)$(EmuleEd3kDefines)$(EmuleQuicDefines)UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;QT_NO_CAST_FROM_ASCII;NOMINMAX;WIN32_LEAN_AND_MEAN;NDEBUG;QT_NO_DEBUG;QT_HTTPSERVER_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+    <QtMoc>
+      <CompilerFlavor>msvc</CompilerFlavor>
+      <Include>./$(Configuration)/moc_predefs.h</Include>
+      <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
+      <DynamicSource>output</DynamicSource>
+      <QtMocDir>$(Configuration)</QtMocDir>
+      <QtMocFileName>moc_%(Filename).cpp</QtMocFileName>
+    </QtMoc>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>GeneratedFiles\$(ConfigurationName);GeneratedFiles;GeneratedFiles\enodemeta_proto;.;..\..\external\specialdlp\include;..\vcpkg_installed\x64-windows\include;..\vcpkg_installed\x64-windows\include\miniupnpc;debug;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>-Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -permissive- -Zc:__cplusplus -Zc:externConstexpr -utf-8 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 %(AdditionalOptions)</AdditionalOptions>
+      <AssemblerListingLocation>debug\</AssemblerListingLocation>
+      <BrowseInformation>false</BrowseInformation>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <DisableSpecificWarnings>4577;4467;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <LanguageStandard>stdcpplatest</LanguageStandard>
+      <ObjectFileName>debug\</ObjectFileName>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_WINDOWS;$(EmuleBtDefines)$(EmuleEd3kDefines)$(EmuleQuicDefines)UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;QT_NO_CAST_FROM_ASCII;NOMINMAX;WIN32_LEAN_AND_MEAN;QT_HTTPSERVER_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessToFile>false</PreprocessToFile>
+      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
+      <UseFullPaths>false</UseFullPaths>
+      <WarningLevel>Level3</WarningLevel>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <ForcedIncludeFiles>pch.h</ForcedIncludeFiles>
+    </ClCompile>
+    <Lib>
+      <OutputFile>$(OutDir)\emulecore.lib</OutputFile>
+      <SuppressStartupBanner>true</SuppressStartupBanner>
+    </Lib>
+    <Midl>
+      <DefaultCharType>Unsigned</DefaultCharType>
+      <EnableErrorChecks>None</EnableErrorChecks>
+      <WarningLevel>0</WarningLevel>
+    </Midl>
+    <ResourceCompile>
+      <PreprocessorDefinitions>_WINDOWS;$(EmuleBtDefines)$(EmuleEd3kDefines)$(EmuleQuicDefines)UNICODE;_UNICODE;WIN32;_ENABLE_EXTENDED_ALIGNED_STORAGE;WIN64;QT_NO_CAST_FROM_ASCII;NOMINMAX;WIN32_LEAN_AND_MEAN;QT_HTTPSERVER_LIB;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ResourceCompile>
+    <QtMoc>
+      <CompilerFlavor>msvc</CompilerFlavor>
+      <Include>./$(Configuration)/moc_predefs.h</Include>
+      <ExecutionDescription>Moc'ing %(Identity)...</ExecutionDescription>
+      <DynamicSource>output</DynamicSource>
+      <QtMocDir>$(Configuration)</QtMocDir>
+      <QtMocFileName>moc_%(Filename).cpp</QtMocFileName>
+    </QtMoc>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="crypto\AICHData.cpp" />
+    <ClCompile Include="crypto\AICHHashSet.cpp" />
+    <ClCompile Include="crypto\AICHHashTree.cpp" />
+    <ClCompile Include="crypto\AICHSyncThread.cpp" />
+    <ClCompile Include="files\AbstractFile.cpp" />
+    <ClCompile Include="app\AppConfig.cpp" />
+    <ClCompile Include="app\ConfigBackup.cpp" />
+    <ClCompile Include="app\VersionManifest.cpp" />
+    <ClCompile Include="app\InstallerCopy.cpp" />
+    <ClCompile Include="app\TranslationRouter.cpp" />
+    <ClCompile Include="app\AppContext.cpp" />
+    <ClCompile Include="archive\ArchiveReader.cpp" />
+    <ClCompile Include="archive\ArchiveContentsHook.cpp" />
+    <ClCompile Include="archive\ExternalUnpacker.cpp" />
+    <ClCompile Include="archive\ArchiveVolumeWriter.cpp" />
+    <ClCompile Include="archive\ArchiveRecovery.cpp" />
+    <ClCompile Include="archive\ArchiveScan.cpp" />
+    <ClCompile Include="archive\ArchiveListing.cpp" />
+    <ClCompile Include="archive\ArchiveUnpack.cpp" />
+    <ClCompile Include="net\ConnectionChecker.cpp" />
+    <ClCompile Include="net\ReachabilityWatch.cpp" />
+    <ClCompile Include="net\HttpFileDownload.cpp" />
+    <ClCompile Include="net\ScheduledUpdater.cpp" />
+    <ClCompile Include="net\MetaFileCache.cpp" />
+    <ClCompile Include="net\PortTestApi.cpp" />
+    <ClCompile Include="net\PortTestGate.cpp" />
+    <ClCompile Include="httpcache\HttpCacheClient.cpp" />
+    <ClCompile Include="httpcache\HttpCacheManager.cpp" />
+    <ClCompile Include="httpcache\HttpCacheOffer.cpp" />
+    <ClCompile Include="httpcache\HttpCachePublisher.cpp" />
+    <ClCompile Include="httpcache\HttpCacheReach.cpp" />
+    <ClCompile Include="httpcache\HttpCacheServerProbe.cpp" />
+    <ClCompile Include="client\ClientCredits.cpp" />
+    <ClCompile Include="client\BuddyRelayBudget.cpp" />
+    <ClCompile Include="client\ClientList.cpp" />
+    <ClCompile Include="net\ClientReqSocket.cpp" />
+    <ClCompile Include="net\ClientUDPSocket.cpp" />
+    <ClCompile Include="files\Collection.cpp" />
+    <ClCompile Include="files\CollectionFile.cpp" />
+    <ClCompile Include="files\CollectionKeys.cpp" />
+    <ClCompile Include="app\CoreSession.cpp" />
+    <ClCompile Include="client\CorruptionBlackBox.cpp" />
+    <ClCompile Include="client\DeadSourceList.cpp" />
+    <ClCompile Include="client\ClientAnalyzer.cpp" />
+    <ClCompile Include="client\FruitlessSessionLedger.cpp" />
+    <ClCompile Include="client\RepeatChunkGuard.cpp" />
+    <ClCompile Include="net\GuardedNetworkAccessManager.cpp" />
+    <ClCompile Include="net\HttpStreamDownload.cpp" />
+    <ClCompile Include="net\InterfacePin.cpp" />
+    <ClCompile Include="net\ListenConflict.cpp" />
+    <ClCompile Include="net\AddressWatch.cpp" />
+    <ClCompile Include="net\ListenAddressSet.cpp" />
+    <ClCompile Include="net\UdpSocketSet.cpp" />
+    <ClCompile Include="net\SendBufferSizer.cpp" />
+    <ClCompile Include="search\FakeFileDetector.cpp" />
+    <ClCompile Include="search\SeenFileIndex.cpp" />
+    <ClCompile Include="search\SearchQueue.cpp" />
+    <ClCompile Include="files\HashFailureStore.cpp" />
+    <ClCompile Include="files\KadPublishStore.cpp" />
+    <ClCompile Include="utils\DebugUtils.cpp" />
+    <ClCompile Include="client\DownloadClient.cpp" />
+    <ClCompile Include="transfer\DownloadQueue.cpp" />
+    <ClCompile Include="protocol\ED2KLink.cpp" />
+    <ClCompile Include="net\Address.cpp" />
+    <ClCompile Include="net\EMSocket.cpp" />
+    <ClCompile Include="net\DohResolver.cpp" />
+    <ClCompile Include="net\ProxySettings.cpp" />
+    <ClCompile Include="net\EncryptedDatagramSocket.cpp" />
+    <ClCompile Include="net\EncryptedStreamSocket.cpp" />
+    <ClCompile Include="crypto\FileIdentifier.cpp" />
+    <ClCompile Include="media\FfmpegLog.cpp" />
+    <ClCompile Include="media\FrameGrabThread.cpp" />
+    <ClCompile Include="media\ContainerSniffer.cpp" />
+    <ClCompile Include="friends\Friend.cpp" />
+    <ClCompile Include="friends\FriendList.cpp" />
+    <ClCompile Include="net\HttpClientReqSocket.cpp" />
+    <ClCompile Include="ipfilter\IPFilter.cpp" />
+    <ClCompile Include="ipfilter\BtIpFilterUpdater.cpp" />
+    <ClCompile Include="ipfilter\IpFilterUpdater.cpp" />
+    <ClCompile Include="geo\CdnRanges.cpp" />
+    <ClCompile Include="geo\GeoIpUpdater.cpp" />
+    <ClCompile Include="geo\HostCountryResolver.cpp" />
+    <ClCompile Include="geo\IP2Country.cpp" />
+    <ClCompile Include="transfer\ImportParts.cpp" />
+    <ClCompile Include="transfer\LocalCopyScan.cpp" />
+    <ClCompile Include="files\LocalCopyWalk.cpp" />
+    <ClCompile Include="chat\IrcClient.cpp" />
+    <ClCompile Include="chat\IrcEmuleProto.cpp" />
+    <ClCompile Include="chat\IrcNickList.cpp" />
+    <ClCompile Include="chat\IrcRouting.cpp" />
+    <ClCompile Include="kademlia\KadContact.cpp" />
+    <ClCompile Include="kademlia\KadBuddyStore.cpp" />
+    <ClCompile Include="kademlia\KadEntry.cpp" />
+    <ClCompile Include="kademlia\KadFastKad.cpp" />
+    <ClCompile Include="kademlia\KadFirewallTester.cpp" />
+    <ClCompile Include="kademlia\KadIO.cpp" />
+    <ClCompile Include="kademlia\KadIndexed.cpp" />
+    <ClCompile Include="kademlia\KadLog.cpp" />
+    <ClCompile Include="kademlia\KadIncomingLog.cpp" />
+    <ClCompile Include="kademlia\KadLookupHistory.cpp" />
+    <ClCompile Include="kademlia\KadMiscUtils.cpp" />
+    <ClCompile Include="kademlia\KadOutboundGuard.cpp" />
+    <ClCompile Include="kademlia\KadPacketTracking.cpp" />
+    <ClCompile Include="kademlia\KadPrefs.cpp" />
+    <ClCompile Include="kademlia\KadRoutingBin.cpp" />
+    <ClCompile Include="kademlia\KadRoutingZone.cpp" />
+    <ClCompile Include="kademlia\KadNetworkWatch.cpp" />
+    <ClCompile Include="kademlia\KadNodeCensus.cpp" />
+    <ClCompile Include="kademlia\KadSafeKad.cpp" />
+    <ClCompile Include="kademlia\KadSearch.cpp" />
+    <ClCompile Include="kademlia\KadPointerRoute.cpp" />
+    <ClCompile Include="kademlia\KadSearchManager.cpp" />
+    <ClCompile Include="kademlia\KadUDPListener.cpp" />
+    <ClCompile Include="kademlia\KadUInt128.cpp" />
+    <ClCompile Include="kademlia\Kademlia.cpp" />
+    <ClCompile Include="files\KnownFile.cpp" />
+    <ClCompile Include="files\DownloadHistory.cpp" />
+    <ClCompile Include="files\SimilarNames.cpp" />
+    <ClCompile Include="files\KnownFileList.cpp" />
+    <ClCompile Include="net\LastCommonRouteFinder.cpp" />
+    <ClCompile Include="net\ListenSocket.cpp" />
+    <ClCompile Include="net\DefaultGateway.cpp" />
+    <ClCompile Include="net\ProxiedPeerCheck.cpp" />
+    <ClCompile Include="net\RouterLocator.cpp" />
+    <ClCompile Include="portmap\PortMapTypes.cpp" />
+    <ClCompile Include="portmap\PortMapWire.cpp" />
+    <ClCompile Include="portmap\NatPmpMessages.cpp" />
+    <ClCompile Include="portmap\PcpMessages.cpp" />
+    <ClCompile Include="portmap\PortMapper.cpp" />
+    <ClCompile Include="portmap\NatPmpBackend.cpp" />
+    <ClCompile Include="portmap\PcpBackend.cpp" />
+    <ClCompile Include="portmap\UdpMappingBackend.cpp" />
+    <ClCompile Include="portmap\GluetunPortSync.cpp" />
+    <ClCompile Include="portmap\UPnPBackend.cpp" />
+    <ClCompile Include="portmap\UPnPWorker.cpp" />
+    <ClCompile Include="net\HostResolver.cpp" />
+    <ClCompile Include="net\LocalIPv6.cpp" />
+    <ClCompile Include="net\OwnAddress.cpp" />
+    <ClCompile Include="net\BindAddress.cpp" />
+    <ClCompile Include="net\IPv6SourcePin.cpp" />
+    <ClCompile Include="utils\CrashHandler.cpp" />
+    <ClCompile Include="utils\Log.cpp" />
+    <ClCompile Include="crypto\MD4Hash.cpp" />
+    <ClCompile Include="crypto\AesCbc.cpp" />
+    <ClCompile Include="crypto\SecretCompare.cpp" />
+    <ClCompile Include="crypto\SelfSignedCert.cpp" />
+    <ClCompile Include="crypto\MD5Hash.cpp" />
+    <ClCompile Include="media\MediaContainers.cpp" />
+    <ClCompile Include="media\MediaInfo.cpp" />
+    <ClCompile Include="utils\MassRename.cpp" />
+    <ClCompile Include="utils\BlockRuns.cpp" />
+    <ClCompile Include="utils\OtherFunctions.cpp" />
+    <ClCompile Include="utils\SidecarProcess.cpp" />
+    <ClCompile Include="net\I2pRouter.cpp" />
+    <ClCompile Include="net\I2pdInstaller.cpp" />
+    <ClCompile Include="net\Packet.cpp" />
+    <ClCompile Include="net\PeerVetting.cpp" />
+    <ClCompile Include="files\PartFile.cpp" />
+    <ClCompile Include="files\PartFileConvert.cpp" />
+    <ClCompile Include="files\PartFileSizeLookup.cpp" />
+    <ClCompile Include="files\SourceAvailability.cpp" />
+    <ClCompile Include="files\AvailabilityLookup.cpp" />
+    <ClCompile Include="transfer\PowerShare.cpp" />
+    <ClCompile Include="search\ServerHashSearch.cpp" />
+    <ClCompile Include="files\PartFileWriteThread.cpp" />
+    <ClCompile Include="files\SourceIndex.cpp" />
+    <ClCompile Include="utils\AtomicFile.cpp" />
+    <ClCompile Include="utils\CoreConnectScript.cpp" />
+    <ClCompile Include="utils\OwnerOnly.cpp" />
+    <ClCompile Include="utils\SystemMemory.cpp" />
+    <ClCompile Include="utils\BackgroundFileWriter.cpp" />
+    <ClCompile Include="utils\BlockFileWriter.cpp" />
+    <ClCompile Include="utils\DiskLoadLimiter.cpp" />
+    <ClCompile Include="utils\HashReads.cpp" />
+    <ClCompile Include="utils\DiskPool.cpp" />
+    <ClCompile Include="utils\StorageWatch.cpp" />
+    <ClCompile Include="utils\ReadOnceHint.cpp" />
+    <ClCompile Include="utils\StallWatchdog.cpp" />
+    <ClCompile Include="utils\BuildId.cpp" />
+    <ClCompile Include="utils\FileDate.cpp" />
+    <ClCompile Include="utils\CommandLine.cpp" />
+    <ClCompile Include="utils\FileRelocate.cpp" />
+    <ClCompile Include="utils\FolderList.cpp" />
+    <ClCompile Include="utils\FolderMounts.cpp" />
+    <ClCompile Include="utils\CandidateName.cpp" />
+    <ClCompile Include="utils\PathUtils.cpp" />
+    <ClCompile Include="utils\PerfLog.cpp" />
+    <ClCompile Include="net\Pinger.cpp" />
+    <ClCompile Include="prefs\IndexerConfig.cpp" />
+    <ClCompile Include="prefs\DownloadCategory.cpp" />
+    <ClCompile Include="prefs\IndexerFeed.cpp" />
+    <ClCompile Include="prefs\Preferences.cpp" />
+    <ClCompile Include="media\PreviewApps.cpp" />
+    <ClCompile Include="media\PreviewThread.cpp" />
+    <ClCompile Include="files\PublishKeywordList.cpp" />
+    <ClCompile Include="crypto\SHAHash.cpp" />
+    <ClCompile Include="utils\SafeFile.cpp" />
+    <ClCompile Include="utils\VersionedRecordFile.cpp" />
+    <ClCompile Include="transfer\Scheduler.cpp" />
+    <ClCompile Include="search\GlobalSearchScheduler.cpp" />
+    <ClCompile Include="search\SearchExpr.cpp" />
+    <ClCompile Include="search\SearchExprParser.cpp" />
+    <ClCompile Include="search\SearchFile.cpp" />
+    <ClCompile Include="search\SearchList.cpp" />
+    <ClCompile Include="search\SearchParams.cpp" />
+    <ClCompile Include="search\MetaSearchRequest.cpp" />
+    <ClCompile Include="search\SearchStarter.cpp" />
+    <ClCompile Include="enodemeta\GrpcWeb.cpp" />
+    <ClCompile Include="enodemeta\MetaAccountStore.cpp" />
+    <ClCompile Include="enodemeta\MetaApiClient.cpp" />
+    <ClCompile Include="enodemeta\MetaHash.cpp" />
+    <ClCompile Include="enodemeta\MetaIdentity.cpp" />
+    <ClCompile Include="enodemeta\WebLinks.cpp" />
+    <!-- the type registration in the same obj: one of its own is dropped from emulecore.lib by the linker -->
+    <ClCompile Include="GeneratedFiles\enodemeta_proto\meta.qpb.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles>GeneratedFiles\enodemeta_proto\meta_qtprotoreg.cpp</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="GeneratedFiles\enodemeta_proto\api.qpb.cpp">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+      <ForcedIncludeFiles>GeneratedFiles\enodemeta_proto\api_qtprotoreg.cpp</ForcedIncludeFiles>
+    </ClCompile>
+    <ClCompile Include="server\Server.cpp" />
+    <ClCompile Include="server\ServerConnect.cpp" />
+    <ClCompile Include="server\DeadServers.cpp" />
+    <ClCompile Include="server\ServerList.cpp" />
+    <ClCompile Include="server\UnlistedServers.cpp" />
+    <ClCompile Include="net\ServerSocket.cpp" />
+    <ClCompile Include="utils\SettingsUtils.cpp" />
+    <ClCompile Include="files\ShareableFile.cpp" />
+    <ClCompile Include="files\SharedDirWatcher.cpp" />
+    <ClCompile Include="files\WatchFolder.cpp" />
+    <ClCompile Include="files\ShareDiskWorker.cpp" />
+    <ClCompile Include="files\SharedFileList.cpp" />
+    <ClCompile Include="net\SmtpClient.cpp" />
+    <ClCompile Include="net\PinnedRelay.cpp" />
+    <ClCompile Include="net\TlsRelay.cpp" />
+    <ClCompile Include="files\SourceSaver.cpp" />
+    <ClCompile Include="files\StatisticFile.cpp" />
+    <ClCompile Include="stats\Statistics.cpp" />
+    <ClCompile Include="stats\CardinalitySketch.cpp" />
+    <ClCompile Include="stats\CountryCensus.cpp" />
+    <ClCompile Include="client\ClientCensus.cpp" />
+    <ClCompile Include="stats\RouteCensus.cpp" />
+    <ClCompile Include="client\DlpLoader.cpp" />
+    <ClCompile Include="stats\StatsHistory.cpp" />
+    <ClCompile Include="stats\SaveFolderSpace.cpp" />
+    <ClCompile Include="stats\StatsSnapshot.cpp" />
+    <ClCompile Include="utils\StringUtils.cpp" />
+    <ClCompile Include="protocol\Tag.cpp" />
+    <ClCompile Include="net\UDPSocket.cpp" />
+    <ClCompile Include="net\natt\AppNatEnv.cpp" />
+    <ClCompile Include="net\natt\Ed2kServerHolePunchPath.cpp" />
+    <ClCompile Include="net\natt\EnodeNatPath.cpp" />
+    <ClCompile Include="net\natt\DirectUdpNatPath.cpp" />
+    <ClCompile Include="net\natt\KadBuddyNatPath.cpp" />
+    <ClCompile Include="net\natt\LugdunumNatPath.cpp" />
+    <ClCompile Include="net\natt\ForeignCallbackPath.cpp" />
+    <ClCompile Include="net\natt\NatPath.cpp" />
+    <ClCompile Include="net\natt\NatRendezvous.cpp" />
+    <ClCompile Include="net\natt\UdpKeyIpTable.cpp" />
+    <ClCompile Include="net\quic\QuicNatConnection.cpp" />
+    <ClCompile Include="net\quic\QuicNatEndpoint.cpp" />
+    <ClCompile Include="net\quic\QuicTls.cpp" />
+    <ClCompile Include="client\URLClient.cpp" />
+    <ClCompile Include="client\UpDownClient.cpp" />
+    <ClCompile Include="transfer\UploadBandwidthThrottler.cpp" />
+    <ClCompile Include="client\UploadClient.cpp" />
+    <ClCompile Include="transfer\UploadDiskIOThread.cpp" />
+    <ClCompile Include="transfer\UploadQueue.cpp" />
+    <ClCompile Include="transfer\UploadQueueStore.cpp" />
+    <ClCompile Include="transfer\BandwidthSplit.cpp" />
+    <ClCompile Include="transfer\QueuePositions.cpp" />
+    <ClCompile Include="webserver\WebServer.cpp" />
+    <ClCompile Include="app\CoreInfo.cpp" />
+    <ClCompile Include="app\CoreOps.cpp" />
+    <ClCompile Include="prefs\PreferenceSchema.cpp" />
+    <ClCompile Include="prefs\LegacyConfigImport.cpp" />
+    <ClCompile Include="prefs\LegacyIdentityImport.cpp" />
+    <ClCompile Include="webserver\ApiEventHub.cpp" />
+    <ClCompile Include="webserver\ApiRegistry.cpp" />
+    <ClCompile Include="webserver\OpenApiWriter.cpp" />
+    <ClCompile Include="webserver\WebServerApi.cpp" />
+    <ClCompile Include="webserver\WebServerMcp.cpp" />
+    <ClCompile Include="webserver\WebServerTorrents.cpp" />
+    <ClCompile Include="webserver\WebServerBridge.cpp" />
+    <ClCompile Include="webserver\WebServerUi.cpp" />
+    <ClCompile Include="webserver\WebServerEd3k.cpp" />
+    <ClCompile Include="webserver\WebServerIndexer.cpp" />
+    <ClCompile Include="webserver\WebServerArr.cpp" />
+    <ClCompile Include="webserver\ArrCompat.cpp" />
+    <ClCompile Include="webserver\ArrSearchBridge.cpp" />
+    <ClCompile Include="webserver\ArrWanted.cpp" />
+    <ClCompile Include="webserver\StreamTokenStore.cpp" />
+    <ClCompile Include="webserver\WebSessionManager.cpp" />
+    <ClCompile Include="webserver\WebTemplateEngine.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="net\natt\AppNatEnv.h" />
+    <ClInclude Include="net\natt\Ed2kServerHolePunchPath.h" />
+    <ClInclude Include="net\natt\EnodeNatPath.h" />
+    <ClInclude Include="net\natt\DirectUdpNatPath.h" />
+    <ClInclude Include="net\natt\KadBuddyNatPath.h" />
+    <ClInclude Include="net\natt\LugdunumNatPath.h" />
+    <ClInclude Include="net\natt\ForeignCallbackPath.h" />
+    <ClInclude Include="net\natt\NatEnv.h" />
+    <ClInclude Include="net\natt\NatPath.h" />
+    <ClInclude Include="net\natt\NatTypes.h" />
+    <ClInclude Include="net\natt\UdpKeyIpTable.h" />
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="crypto\AICHData.h" />
+    <ClInclude Include="crypto\AICHHashSet.h" />
+    <ClInclude Include="crypto\AICHHashTree.h" />
+    <QtMoc Include="crypto\AICHSyncThread.h" />
+    <ClInclude Include="files\AbstractFile.h" />
+    <ClInclude Include="app\AppConfig.h" />
+    <ClInclude Include="app\ConfigBackup.h" />
+    <ClInclude Include="app\VersionManifest.h" />
+    <ClInclude Include="app\InstallerCopy.h" />
+    <ClInclude Include="app\TranslationRouter.h" />
+    <ClInclude Include="app\AppContext.h" />
+    <ClInclude Include="archive\ArchiveReader.h" />
+    <ClInclude Include="archive\ArchiveContentsHook.h" />
+    <ClInclude Include="archive\ExternalUnpacker.h" />
+    <ClInclude Include="archive\ArchiveVolumeWriter.h" />
+    <ClInclude Include="archive\ArchiveRecovery.h" />
+    <ClInclude Include="archive\ArchiveScan.h" />
+    <ClInclude Include="archive\ArchiveListing.h" />
+    <ClInclude Include="archive\ArchiveUnpack.h" />
+    <ClInclude Include="net\HttpDefaults.h" />
+    <ClInclude Include="net\HttpFileDownload.h" />
+    <ClInclude Include="net\HttpValidators.h" />
+    <ClInclude Include="net\MetaFileCache.h" />
+    <ClInclude Include="net\PortTestApi.h" />
+    <ClInclude Include="net\PortTestGate.h" />
+    <ClInclude Include="httpcache\HttpCacheOffer.h" />
+    <ClInclude Include="httpcache\HttpCacheReach.h" />
+    <ClInclude Include="httpcache\HttpCacheServerProbe.h" />
+    <ClInclude Include="httpcache\HttpCacheTypes.h" />
+    <ClInclude Include="utils\ByteOrder.h" />
+    <ClInclude Include="client\ClientCredits.h" />
+    <QtMoc Include="client\ClientList.h" />
+    <QtMoc Include="net\ClientReqSocket.h" />
+    <ClInclude Include="client\ClientStateDefs.h" />
+    <ClInclude Include="client\ClientStructs.h" />
+    <QtMoc Include="net\ClientUDPSocket.h" />
+    <QtMoc Include="net\AddressWatch.h" />
+    <QtMoc Include="net\UdpSocketSet.h" />
+    <ClInclude Include="files\Collection.h" />
+    <ClInclude Include="files\CollectionFile.h" />
+    <ClInclude Include="files\CollectionKeys.h" />
+    <ClInclude Include="utils\ArgStr.h" />
+    <ClInclude Include="utils\CounterRate.h" />
+    <ClInclude Include="utils\CreditsText.h" />
+    <ClInclude Include="utils\HosterLinkPrivacy.h" />
+    <ClInclude Include="utils\ContainerUtils.h" />
+    <ClInclude Include="utils\ShareRatio.h" />
+    <ClInclude Include="utils\CorroborationTally.h" />
+    <QtMoc Include="app\CoreSession.h" />
+    <ClInclude Include="client\CorruptionBlackBox.h" />
+    <ClInclude Include="client\BuddyRelayBudget.h" />
+    <ClInclude Include="client\DeadSourceList.h" />
+    <ClInclude Include="client\ClientAnalyzer.h" />
+    <ClInclude Include="client\FruitlessSessionLedger.h" />
+    <ClInclude Include="client\RepeatChunkGuard.h" />
+    <ClInclude Include="net\InterfacePin.h" />
+    <ClInclude Include="net\ListenConflict.h" />
+    <ClInclude Include="net\ListenAddressSet.h" />
+    <ClInclude Include="net\SendBufferSizer.h" />
+    <ClInclude Include="media\MediaReadBudget.h" />
+    <ClInclude Include="files\HashFailureStore.h" />
+    <ClInclude Include="files\KadPublishStore.h" />
+    <ClInclude Include="server\ServerFailure.h" />
+    <ClInclude Include="files\SourceIndex.h" />
+    <ClInclude Include="utils\DebugUtils.h" />
+    <QtMoc Include="transfer\DownloadQueue.h" />
+    <ClInclude Include="protocol\ED2KLink.h" />
+    <ClInclude Include="utils\EntityList.h" />
+    <ClInclude Include="utils\EntityMap.h" />
+    <QtMoc Include="net\EMSocket.h" />
+    <ClInclude Include="net\DohResolver.h" />
+    <ClInclude Include="net\ProxySettings.h" />
+    <ClInclude Include="net\EncryptedDatagramSocket.h" />
+    <QtMoc Include="net\EncryptedStreamSocket.h" />
+    <ClInclude Include="utils\Exceptions.h" />
+    <ClInclude Include="crypto\FileIdentifier.h" />
+    <ClInclude Include="media\FfmpegLog.h" />
+    <QtMoc Include="media\FrameGrabThread.h" />
+    <ClInclude Include="friends\Friend.h" />
+    <ClInclude Include="friends\FriendConnectProgress.h" />
+    <QtMoc Include="friends\FriendList.h" />
+    <QtMoc Include="net\HostResolver.h" />
+    <QtMoc Include="portmap\PortMapBackend.h" />
+    <QtMoc Include="portmap\PortMapper.h" />
+    <QtMoc Include="transfer\LocalCopyScan.h" />
+    <QtMoc Include="net\ReachabilityWatch.h" />
+    <QtMoc Include="net\ConnectionChecker.h" />
+    <QtMoc Include="portmap\NatPmpBackend.h" />
+    <QtMoc Include="portmap\PcpBackend.h" />
+    <QtMoc Include="portmap\UdpMappingBackend.h" />
+    <QtMoc Include="portmap\GluetunPortSync.h" />
+    <QtMoc Include="utils\SidecarProcess.h" />
+    <QtMoc Include="net\I2pRouter.h" />
+    <QtMoc Include="net\I2pdInstaller.h" />
+    <ClInclude Include="net\I2pdRelease.h" />
+    <QtMoc Include="portmap\UPnPBackend.h" />
+    <QtMoc Include="portmap\UPnPWorker.h" />
+    <QtMoc Include="net\HttpClientReqSocket.h" />
+    <QtMoc Include="ipfilter\IPFilter.h" />
+    <QtMoc Include="ipfilter\BtIpFilterUpdater.h" />
+    <QtMoc Include="ipfilter\IpFilterUpdater.h" />
+    <QtMoc Include="net\ScheduledUpdater.h" />
+    <QtMoc Include="geo\GeoIpUpdater.h" />
+    <ClInclude Include="geo\CdnRanges.h" />
+    <None Include="geo\CdnRanges.inc" />
+    <ClInclude Include="geo\HostCountryResolver.h" />
+    <ClInclude Include="geo\IP2Country.h" />
+    <ClInclude Include="transfer\ImportParts.h" />
+    <ClInclude Include="files\LocalCopyWalk.h" />
+    <ClInclude Include="transfer\UploadQueueStore.h" />
+    <ClInclude Include="transfer\BandwidthSplit.h" />
+    <ClInclude Include="transfer\EndgameTrim.h" />
+    <ClInclude Include="transfer\QueuePositions.h" />
+    <QtMoc Include="chat\IrcClient.h" />
+    <ClInclude Include="chat\IrcEmuleProto.h" />
+    <ClInclude Include="chat\IrcNickList.h" />
+    <ClInclude Include="chat\IrcRouting.h" />
+    <ClInclude Include="chat\IrcMessage.h" />
+    <ClInclude Include="webserver\JsonSerializers.h" />
+    <ClInclude Include="app\CoreInfo.h" />
+    <ClInclude Include="app\CoreOps.h" />
+    <ClInclude Include="prefs\PreferenceSchema.h" />
+    <ClInclude Include="prefs\LegacyConfigImport.h" />
+    <ClInclude Include="prefs\LegacyIdentityImport.h" />
+    <ClInclude Include="webserver\ApiBackend.h" />
+    <ClInclude Include="webserver\ApiRegistry.h" />
+    <ClInclude Include="webserver\ApiTypes.h" />
+    <ClInclude Include="webserver\OpenApiWriter.h" />
+    <ClInclude Include="webserver\HosterWebBackend.h" />
+    <ClInclude Include="webserver\Ed3kWebBackend.h" />
+    <ClInclude Include="webserver\IndexerWebBackend.h" />
+    <ClInclude Include="webserver\ArrCompat.h" />
+    <ClInclude Include="webserver\FormParts.h" />
+    <ClInclude Include="webserver\ApiOpBuilder.h" />
+    <ClInclude Include="webserver\MetaGrabWebBackend.h" />
+    <ClInclude Include="webserver\TorrentWebBackend.h" />
+    <ClInclude Include="webserver\UsenetWebBackend.h" />
+    <ClInclude Include="webserver\WebTemplateStrings.h" />
+    <ClInclude Include="kademlia\KadCallbackCrypt.h" />
+    <ClInclude Include="kademlia\KadClientSearcher.h" />
+    <ClInclude Include="kademlia\KadContact.h" />
+    <ClInclude Include="kademlia\KadBuddyStore.h" />
+    <ClInclude Include="kademlia\KadEntry.h" />
+    <ClInclude Include="kademlia\KadError.h" />
+    <ClInclude Include="kademlia\KadFastKad.h" />
+    <ClInclude Include="kademlia\KadFirewallTester.h" />
+    <ClInclude Include="kademlia\KadIO.h" />
+    <QtMoc Include="kademlia\KadIndexed.h" />
+    <ClInclude Include="kademlia\KadLog.h" />
+    <ClInclude Include="kademlia\KadIncomingLog.h" />
+    <ClInclude Include="kademlia\KadLookupHistory.h" />
+    <ClInclude Include="kademlia\KadMiscUtils.h" />
+    <ClInclude Include="kademlia\KadOutboundGuard.h" />
+    <ClInclude Include="kademlia\KadPacketTracking.h" />
+    <ClInclude Include="kademlia\KadPrefs.h" />
+    <ClInclude Include="kademlia\KadResultPacketWriter.h" />
+    <ClInclude Include="kademlia\KadRoutingBin.h" />
+    <QtMoc Include="kademlia\KadRoutingZone.h" />
+    <ClInclude Include="kademlia\KadNetworkWatch.h" />
+    <ClInclude Include="kademlia\KadNodeCensus.h" />
+    <ClInclude Include="kademlia\KadSafeKad.h" />
+    <ClInclude Include="kademlia\KadStats.h" />
+    <ClInclude Include="kademlia\KadSearch.h" />
+    <ClInclude Include="kademlia\KadSearchDefs.h" />
+    <ClInclude Include="kademlia\KadPointerRoute.h" />
+    <ClInclude Include="kademlia\KadSearchManager.h" />
+    <ClInclude Include="kademlia\KadTypes.h" />
+    <ClInclude Include="kademlia\KadUDPKey.h" />
+    <QtMoc Include="kademlia\KadUDPListener.h" />
+    <ClInclude Include="kademlia\KadUInt128.h" />
+    <QtMoc Include="kademlia\Kademlia.h" />
+    <QtMoc Include="files\KnownFile.h" />
+    <ClInclude Include="files\DownloadHistory.h" />
+    <ClInclude Include="files\SimilarNames.h" />
+    <ClInclude Include="files\KnownFileList.h" />
+    <QtMoc Include="net\LastCommonRouteFinder.h" />
+    <QtMoc Include="net\ListenSocket.h" />
+    <ClInclude Include="utils\CrashHandler.h" />
+    <ClInclude Include="utils\BundleEnvironment.h" />
+    <ClInclude Include="utils\Log.h" />
+    <ClInclude Include="crypto\MD4Hash.h" />
+    <ClInclude Include="crypto\AesCbc.h" />
+    <ClInclude Include="crypto\SecretCompare.h" />
+    <ClInclude Include="crypto\SelfSignedCert.h" />
+    <ClInclude Include="crypto\MD5Hash.h" />
+    <ClInclude Include="utils\MapKey.h" />
+    <ClInclude Include="media\MediaInfo.h" />
+    <ClInclude Include="media\ContainerSniffer.h" />
+    <ClInclude Include="utils\MassRename.h" />
+    <ClInclude Include="utils\BlockRuns.h" />
+    <ClInclude Include="utils\OtherFunctions.h" />
+    <ClInclude Include="net\DefaultGateway.h" />
+    <ClInclude Include="net\ProxiedPeerCheck.h" />
+    <ClInclude Include="net\RouterLocator.h" />
+    <ClInclude Include="portmap\PortMapTypes.h" />
+    <ClInclude Include="portmap\PortMapWire.h" />
+    <ClInclude Include="portmap\NatPmpMessages.h" />
+    <ClInclude Include="portmap\PcpMessages.h" />
+    <ClInclude Include="net\LocalIPv6.h" />
+    <ClInclude Include="net\OwnAddress.h" />
+    <ClInclude Include="net\BindAddress.h" />
+    <ClInclude Include="net\IPv6SourcePin.h" />
+    <ClInclude Include="net\Packet.h" />
+    <ClInclude Include="net\PeerVetting.h" />
+    <QtMoc Include="files\PartFile.h" />
+    <QtMoc Include="files\PartFileConvert.h" />
+    <QtMoc Include="files\PartFileSizeLookup.h" />
+    <ClInclude Include="files\SourceAvailability.h" />
+    <QtMoc Include="files\AvailabilityLookup.h" />
+    <QtMoc Include="transfer\PowerShare.h" />
+    <ClInclude Include="search\ServerHashSearch.h" />
+    <ClInclude Include="transfer\PowerShareMode.h" />
+    <QtMoc Include="files\PartFileWriteThread.h" />
+    <ClInclude Include="utils\AtomicFile.h" />
+    <ClInclude Include="utils\MediaSniff.h" />
+    <ClInclude Include="utils\CoreConnectScript.h" />
+    <ClInclude Include="utils\OwnerOnly.h" />
+    <ClInclude Include="utils\SystemMemory.h" />
+    <ClInclude Include="utils\BackgroundFileWriter.h" />
+    <ClInclude Include="utils\BlockFileWriter.h" />
+    <ClInclude Include="files\HashProgress.h" />
+    <ClInclude Include="files\SideHasher.h" />
+    <ClInclude Include="utils\DiskLoadLimiter.h" />
+    <ClInclude Include="utils\HashReads.h" />
+    <ClInclude Include="utils\ReadOnceHint.h" />
+    <ClInclude Include="utils\StallWatchdog.h" />
+    <ClInclude Include="utils\BuildId.h" />
+    <ClInclude Include="utils\FileDate.h" />
+    <ClInclude Include="utils\CommandLine.h" />
+    <ClInclude Include="utils\FileRelocate.h" />
+    <ClInclude Include="utils\LateRemovals.h" />
+    <ClInclude Include="utils\YamlFile.h" />
+    <ClInclude Include="utils\FolderList.h" />
+    <ClInclude Include="utils\FolderMounts.h" />
+    <ClInclude Include="utils\CandidateName.h" />
+    <ClInclude Include="utils\PathUtils.h" />
+    <ClInclude Include="utils\DiskPool.h" />
+    <ClInclude Include="utils\ShutdownFlag.h" />
+    <ClInclude Include="utils\StorageWatch.h" />
+    <ClInclude Include="utils\PrefetchFileDevice.h" />
+    <ClInclude Include="utils\SafeRemove.h" />
+    <ClInclude Include="utils\FileTypeFilter.h" />
+    <ClInclude Include="utils\PerfLog.h" />
+    <ClInclude Include="net\Address.h" />
+    <ClInclude Include="net\Pinger.h" />
+    <ClInclude Include="utils\PlatformUtils.h" />
+    <ClInclude Include="prefs\IndexerConfig.h" />
+    <ClInclude Include="prefs\ArrInstance.h" />
+    <ClInclude Include="prefs\DownloadCategory.h" />
+    <ClInclude Include="prefs\CategoryView.h" />
+    <ClInclude Include="prefs\IndexerFeed.h" />
+    <ClInclude Include="prefs\NewsServer.h" />
+    <ClInclude Include="prefs\SpeedRules.h" />
+    <ClInclude Include="prefs\UsenetSubjectPattern.h" />
+    <ClInclude Include="prefs\Preferences.h" />
+    <ClInclude Include="media\PreviewApps.h" />
+    <QtMoc Include="media\PreviewThread.h" />
+    <ClInclude Include="files\PublishKeywordList.h" />
+    <ClInclude Include="crypto\SHAHash.h" />
+    <ClInclude Include="utils\SafeFile.h" />
+    <ClInclude Include="utils\VersionedRecordFile.h" />
+    <QtMoc Include="transfer\Scheduler.h" />
+    <QtMoc Include="search\GlobalSearchScheduler.h" />
+    <ClInclude Include="search\SearchExpr.h" />
+    <ClInclude Include="search\SearchExprParser.h" />
+    <ClInclude Include="search\ConfidenceText.h" />
+    <ClInclude Include="search\FakeFileDetector.h" />
+    <ClInclude Include="search\SearchFile.h" />
+    <QtMoc Include="search\SearchList.h" />
+    <ClInclude Include="search\SearchParams.h" />
+    <ClInclude Include="search\MetaSearchRequest.h" />
+    <ClInclude Include="search\MetaSearchRunner.h" />
+    <ClInclude Include="search\SearchStarter.h" />
+    <ClInclude Include="enodemeta\GrpcWeb.h" />
+    <ClInclude Include="enodemeta\MetaAccountStore.h" />
+    <QtMoc Include="enodemeta\MetaApiClient.h" />
+    <ClInclude Include="enodemeta\MetaHash.h" />
+    <ClInclude Include="enodemeta\MetaIdentity.h" />
+    <ClInclude Include="enodemeta\WebLinks.h" />
+    <ClInclude Include="enodemeta\LinkContainer.h" />
+    <QtMoc Include="GeneratedFiles\enodemeta_proto\meta.qpb.h" />
+    <QtMoc Include="GeneratedFiles\enodemeta_proto\api.qpb.h" />
+    <ClInclude Include="server\Server.h" />
+    <ClInclude Include="server\DeadServers.h" />
+    <ClInclude Include="server\UnlistedServers.h" />
+    <ClInclude Include="server\ServerMsgType.h" />
+    <QtMoc Include="server\ServerConnect.h" />
+    <QtMoc Include="server\ServerList.h" />
+    <QtMoc Include="net\GuardedNetworkAccessManager.h" />
+    <QtMoc Include="net\HttpStreamDownload.h" />
+    <QtMoc Include="search\SeenFileIndex.h" />
+    <QtMoc Include="search\SearchQueue.h" />
+    <QtMoc Include="net\ServerSocket.h" />
+    <ClInclude Include="utils\SettingsUtils.h" />
+    <ClInclude Include="files\ShareableFile.h" />
+    <ClInclude Include="files\SourceSaver.h" />
+    <QtMoc Include="files\SharedDirWatcher.h" />
+    <QtMoc Include="files\WatchFolder.h" />
+    <QtMoc Include="files\ShareDiskWorker.h" />
+    <QtMoc Include="files\SharedFileList.h" />
+    <QtMoc Include="net\SmtpClient.h" />
+    <QtMoc Include="net\PinnedRelay.h" />
+    <QtMoc Include="net\TlsRelay.h" />
+    <ClInclude Include="files\StatisticFile.h" />
+    <ClInclude Include="stats\CardinalitySketch.h" />
+    <ClInclude Include="stats\CountryCensus.h" />
+    <ClInclude Include="stats\RouteCensus.h" />
+    <ClInclude Include="client\ClientCensus.h" />
+    <ClInclude Include="client\DlpLoader.h" />
+    <ClInclude Include="stats\NetworkCounters.h" />
+    <QtMoc Include="stats\Statistics.h" />
+    <QtMoc Include="stats\StatsHistory.h" />
+    <ClInclude Include="stats\SaveFolderSpace.h" />
+    <ClInclude Include="stats\StatsSnapshot.h" />
+    <ClInclude Include="utils\StringUtils.h" />
+    <ClInclude Include="utils\DateTimeText.h" />
+    <ClInclude Include="utils\UsenetDisplay.h" />
+    <ClInclude Include="protocol\Tag.h" />
+    <ClInclude Include="utils\ThreadUtils.h" />
+    <ClInclude Include="net\ThrottledSocket.h" />
+    <ClInclude Include="utils\RowSerial.h" />
+    <ClInclude Include="utils\TimeUtils.h" />
+    <ClInclude Include="utils\Types.h" />
+    <QtMoc Include="net\UDPSocket.h" />
+    <QtMoc Include="net\natt\NatRendezvous.h" />
+    <ClInclude Include="net\StreamTransport.h" />
+    <ClInclude Include="net\quic\QuicNatConnection.h" />
+    <ClInclude Include="net\quic\QuicNatIo.h" />
+    <ClInclude Include="net\quic\QuicNatProtocol.h" />
+    <ClInclude Include="net\quic\QuicTls.h" />
+    <QtMoc Include="net\quic\QuicNatEndpoint.h" />
+    <QtMoc Include="client\URLClient.h" />
+    <QtMoc Include="httpcache\HttpCacheClient.h" />
+    <QtMoc Include="httpcache\HttpCacheManager.h" />
+    <QtMoc Include="httpcache\HttpCachePublisher.h" />
+    <QtMoc Include="client\UpDownClient.h" />
+    <QtMoc Include="transfer\UploadBandwidthThrottler.h" />
+    <QtMoc Include="transfer\UploadDiskIOThread.h" />
+    <QtMoc Include="transfer\UploadQueue.h" />
+    <QtMoc Include="webserver\ApiEventHub.h" />
+    <QtMoc Include="webserver\WebServer.h" />
+    <QtMoc Include="webserver\ArrSearchBridge.h" />
+    <QtMoc Include="webserver\ArrWanted.h" />
+    <ClInclude Include="webserver\StreamTokenStore.h" />
+    <ClInclude Include="webserver\WebSessionManager.h" />
+    <ClInclude Include="webserver\WebTemplateEngine.h" />
+    <ClInclude Include="utils\WinCompat.h" />
+  </ItemGroup>
+  <!-- eNode Meta API messages from the shared enodemeta .proto (CMake: src/core/CMakeLists.txt).
+       The protos import "enode/meta/v1/x.proto"; flatten them and drop that prefix, then run
+       protoc with Qt's qtprotobufgen plugin (Qt ships host tools in bin on Windows).
+       Needs protoc on PATH and the Qt Protobuf module (qtgrpc). -->
+  <Target Name="GenerateEnodeMetaProto" BeforeTargets="QtMoc;ClCompile" Inputs="..\..\external\enodemeta\proto\enode\meta\v1\meta.proto;..\..\external\enodemeta\proto\enode\meta\v1\api.proto" Outputs="GeneratedFiles\enodemeta_proto\meta.qpb.cpp;GeneratedFiles\enodemeta_proto\api.qpb.cpp">
+    <MakeDir Directories="GeneratedFiles\enodemeta_proto" />
+    <Exec Command="powershell -NoProfile -Command &quot;foreach ($p in 'meta','api') { $t = [IO.File]::ReadAllText('..\..\external\enodemeta\proto\enode\meta\v1\' + $p + '.proto').Replace('enode/meta/v1/', ''); [IO.File]::WriteAllText('GeneratedFiles\enodemeta_proto\' + $p + '.proto', $t) }&quot;" />
+    <Exec Command="protoc --plugin=protoc-gen-qtprotobufgen=&quot;$(QTDIR)\bin\qtprotobufgen.exe&quot; --qtprotobufgen_out=GeneratedFiles\enodemeta_proto -IGeneratedFiles\enodemeta_proto meta.proto api.proto" />
+  </Target>
+  <ItemGroup>
+    <CustomBuild Include="debug\moc_predefs.h.cbt">
+      <FileType>Document</FileType>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(QTDIR)\mkspecs\features\data\dummy.cpp;%(AdditionalInputs)</AdditionalInputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">cl -Bx"$(QTDIR)\bin\qmake.exe" -nologo -Zc:wchar_t -FS -Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -permissive- -Zc:__cplusplus -Zc:externConstexpr -Zi -MDd -std:c++latest -utf-8 -W3 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 -wd4577 -wd4467 -E $(QTDIR)\mkspecs\features\data\dummy.cpp 2&gt;NUL &gt;$(IntDir)\moc_predefs.h</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Generate moc_predefs.h</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(IntDir)\moc_predefs.h;%(Outputs)</Outputs>
+    </CustomBuild>
+    <CustomBuild Include="release\moc_predefs.h.cbt">
+      <FileType>Document</FileType>
+      <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(QTDIR)\mkspecs\features\data\dummy.cpp;%(AdditionalInputs)</AdditionalInputs>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">cl -Bx"$(QTDIR)\bin\qmake.exe" -nologo -Zc:wchar_t -FS -Zc:rvalueCast -Zc:inline -Zc:strictStrings -Zc:throwingNew -permissive- -Zc:__cplusplus -Zc:externConstexpr -O2 -MD -std:c++latest -utf-8 -W3 -w34100 -w34189 -w44996 -w44456 -w44457 -w44458 -wd4577 -wd4467 -E $(QTDIR)\mkspecs\features\data\dummy.cpp 2&gt;NUL &gt;$(IntDir)\moc_predefs.h</Command>
+      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Generate moc_predefs.h</Message>
+      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(IntDir)\moc_predefs.h;%(Outputs)</Outputs>
+    </CustomBuild>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="$(QtMsBuild)\qt.targets" Condition="Exists('$(QtMsBuild)\qt.targets')" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>
