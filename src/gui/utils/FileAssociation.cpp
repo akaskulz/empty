@@ -253,9 +253,9 @@ QList<DesktopFile> desktopFiles(const QString& exePath, const QString& dataHome,
         desktop += QStringLiteral("NoDisplay=true\n");   // handles links, not in the menu
 
     QList<DesktopFile> files{
-        {QDir(dataHome).filePath(QStringLiteral("applications/%1").arg(kDesktopFileName)), desktop}};
+        {QDir(dataHome).filePath(QStringLiteral("applications/%1").arg(QLatin1String(kDesktopFileName))), desktop}};
     if (types.nzb) {
-        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(kMimeFileName)),
+        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(QLatin1String(kMimeFileName))),
                       QStringLiteral(
                           "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                           "<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n"
@@ -270,7 +270,7 @@ QList<DesktopFile> desktopFiles(const QString& exePath, const QString& dataHome,
     if (types.torrent) {
         // shared-mime-info knows the type already: makes sure of the glob, and shows
         // the app (tray) donkey on .torrent files while we claim them
-        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(kTorrentMimeFileName)),
+        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(QLatin1String(kTorrentMimeFileName))),
                       QStringLiteral(
                           "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                           "<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n"
@@ -283,7 +283,7 @@ QList<DesktopFile> desktopFiles(const QString& exePath, const QString& dataHome,
                           .arg(QLatin1String(kTorrentMimeType), QLatin1String(kDesktopId))});
     }
     if (types.ed2k) {
-        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(kCollectionMimeFileName)),
+        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(QLatin1String(kCollectionMimeFileName))),
                       QStringLiteral(
                           "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                           "<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n"
@@ -294,7 +294,7 @@ QList<DesktopFile> desktopFiles(const QString& exePath, const QString& dataHome,
                           "  </mime-type>\n"
                           "</mime-info>\n")
                           .arg(QLatin1String(kCollectionMimeType), QLatin1String(kDesktopId))});
-        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(kEd3kSetMimeFileName)),
+        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(QLatin1String(kEd3kSetMimeFileName))),
                       QStringLiteral(
                           "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                           "<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n"
@@ -306,7 +306,7 @@ QList<DesktopFile> desktopFiles(const QString& exePath, const QString& dataHome,
                           .arg(QLatin1String(kEd3kSetMimeType))});
     }
     if (types.dlc) {
-        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(kDlcMimeFileName)),
+        files.append({QDir(dataHome).filePath(QStringLiteral("mime/packages/%1").arg(QLatin1String(kDlcMimeFileName))),
                       QStringLiteral(
                           "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                           "<mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">\n"
@@ -334,7 +334,7 @@ QList<IconFile> hicolorIconFiles(const QString& dataHome)
 
 DesktopFile launcherDesktopFile(const QString& exePath, const QString& dataHome)
 {
-    return {QDir(dataHome).filePath(QStringLiteral("applications/%1").arg(kDesktopFileName)),
+    return {QDir(dataHome).filePath(QStringLiteral("applications/%1").arg(QLatin1String(kDesktopFileName))),
             QStringLiteral(
                 "[Desktop Entry]\n"
                 "Type=Application\n"
