@@ -85,7 +85,7 @@ jobs:
           -DEMULE_SEED_FROM_SOURCE_TREE=OFF
 
       - name: Build
-        run: cmake --build build --parallel 3
+        run: cmake --build build --parallel 3 -- -k 0
 
       - name: Bundle
         run: bash scripts/bundle-macos.sh --dmg build
