@@ -38,8 +38,7 @@ jobs:
 
       # The macOS 26 SDK has no AGL framework, which Qt 6.7 still asks for
       - name: Drop AGL from Qt
-        run: sed -i '' '/AGL/d' "$QT_ROOT_DIR/lib/cmake/Qt6/FindWrapOpenGL.cmake"
-
+        run: sed -i '' '/INTERFACE .*__opengl_agl_fw_path/d' "$QT_ROOT_DIR/lib/cmake/Qt6/FindWrapOpenGL.cmake"
       - name: Install ninja
         run: command -v ninja || brew install ninja
 
